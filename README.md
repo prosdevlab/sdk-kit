@@ -19,16 +19,31 @@ Building a JavaScript SDK shouldn't mean starting from scratch every time. SDK K
 - **Zero Dependencies** - Minimal footprint, maximum flexibility
 - **Developer Experience** - Intuitive API inspired by proven SDK patterns
 
+## Project Status
+
+🎉 **Phase 1 Complete!** The core SDK framework is ready for use.
+
+- ✅ Core SDK with plugin system
+- ✅ 5 capabilities (Emitter, Config, Namespace, Expose, Requirer)
+- ✅ 205 tests with 98.97% coverage
+- ✅ Full TypeScript support
+- ✅ Example SDK with working plugins
+
+See [ROADMAP.md](./ROADMAP.md) for what's next.
+
 ## Project Structure
 
 ```
 sdk-kit/
 ├── packages/
-│   ├── core/              # @lytics/sdk-kit - Core SDK framework
-│   ├── plugins/           # @lytics/sdk-kit-plugins - Essential plugins
-│   └── testing/           # @lytics/sdk-kit-testing - Testing utilities
-├── examples/              # Example SDKs and plugins (coming soon)
-└── docs/                  # Documentation (coming soon)
+│   ├── core/              # @lytics/sdk-kit - Core SDK framework ✅
+│   ├── plugins/           # @lytics/sdk-kit-plugins - Essential plugins (Phase 2)
+│   └── testing/           # @lytics/sdk-kit-testing - Testing utilities ✅
+├── examples/
+│   └── minimal-sdk/       # Working example SDK ✅
+├── tests/
+│   └── integration/       # Integration tests ✅
+└── specs/                 # Feature specifications
 ```
 
 ## Getting Started
@@ -54,16 +69,34 @@ pnpm build
 
 ### Quick Start
 
+See the [minimal-sdk example](./examples/minimal-sdk) for a complete working SDK.
+
 ```typescript
 import { SDK } from '@lytics/sdk-kit';
-import { storagePlugin } from '@lytics/sdk-kit-plugins';
 
-const sdk = new SDK({ name: 'my-sdk' });
-sdk.use(storagePlugin);
-await sdk.init();
+// Create a simple plugin
+function myPlugin(plugin, instance, config) {
+  plugin.ns('my');
+  plugin.defaults({ my: { setting: 'value' } });
+  
+  plugin.expose({
+    greet(name) {
+      plugin.emit('greeting', { name });
+      return `Hello, ${name}!`;
+    }
+  });
+  
+  instance.on('sdk:ready', () => {
+    console.log('SDK ready!');
+  });
+}
 
-// Use exposed plugin APIs
-sdk.storage.set('key', 'value');
+// Use the SDK
+const sdk = new SDK({ my: { setting: 'custom' } });
+sdk.use(myPlugin);
+sdk.init();
+
+sdk.greet('World'); // "Hello, World!"
 ```
 
 ## Core Concepts
@@ -113,14 +146,20 @@ if (!PLUGIN_EXCLUDED_STORAGE) {
 ### Running Tests
 
 ```bash
-# Run all tests
+# Run all tests (unit + integration)
 pnpm test
+
+# Run only unit tests
+pnpm test:unit
+
+# Run only integration tests
+pnpm test:integration
 
 # Run tests in watch mode
 pnpm test:watch
 
-# Run tests for a specific package
-pnpm -F "@lytics/sdk-kit" test
+# Run with coverage
+pnpm test:coverage
 ```
 
 ### Linting and Formatting
@@ -173,14 +212,30 @@ SDK Kit is designed with the following principles:
 
 ## Packages
 
-### [@lytics/sdk-kit](./packages/core)
+### [@lytics/sdk-kit](./packages/core) ✅
 Core SDK framework with plugin system, event emitter, and configuration management.
 
-### [@lytics/sdk-kit-plugins](./packages/plugins)
+**Status:** Phase 1 complete - 192 unit tests, 98.97% coverage
+
+### [@lytics/sdk-kit-plugins](./packages/plugins) 🚧
 Essential plugins for common SDK functionality (storage, events, conditions, tracking).
 
-### [@lytics/sdk-kit-testing](./packages/testing)
+**Status:** Phase 2 - Coming soon
+
+### [@lytics/sdk-kit-testing](./packages/testing) ✅
 Testing utilities and mocks for building robust tests.
+
+**Status:** Framework ready - Plugin-specific utilities in Phase 2
+
+## Examples
+
+### [Minimal SDK](./examples/minimal-sdk) ✅
+A complete working example demonstrating:
+- Plugin registration and lifecycle
+- Configuration management
+- Event handling
+- Public API exposure
+- Runtime verification tests
 
 ## Roadmap
 
