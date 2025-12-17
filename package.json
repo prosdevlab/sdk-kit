@@ -1,0 +1,46 @@
+{
+  "name": "@lytics/sdk-kit",
+  "version": "0.1.0",
+  "description": "A lightweight, extensible TypeScript framework for building JavaScript SDKs with a powerful plugin architecture",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lytics/sdk-kit.git"
+  },
+  "author": "Lytics",
+  "license": "MIT",
+  "scripts": {
+    "build": "turbo build",
+    "dev": "turbo dev",
+    "lint": "turbo lint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "clean": "turbo clean && rm -rf node_modules",
+    "format": "turbo format",
+    "typecheck": "turbo typecheck",
+    "prepare": "husky",
+    "lint-staged": "biome check --write --no-errors-on-unmatched",
+    "changeset": "changeset",
+    "version": "changeset version",
+    "release": "pnpm build && changeset publish"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.3.8",
+    "@changesets/cli": "^2.29.8",
+    "@commitlint/cli": "^20.2.0",
+    "@commitlint/config-conventional": "^20.2.0",
+    "@tsconfig/node-lts": "^24.0.0",
+    "husky": "^9.1.7",
+    "turbo": "^2.6.3",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.15",
+    "@vitest/coverage-v8": "^4.0.15"
+  },
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=22"
+  }
+}

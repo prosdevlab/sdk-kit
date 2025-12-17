@@ -1,0 +1,26 @@
+{
+  "extends": "@tsconfig/node-lts/tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "moduleResolution": "Node16",
+    "module": "NodeNext",
+    "declaration": true,
+    "composite": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "lib": ["ES2022", "DOM"],
+    "baseUrl": ".",
+    "paths": {
+      "@lytics/sdk-kit": ["packages/core/src"],
+      "@lytics/sdk-kit/*": ["packages/core/src/*"],
+      "@lytics/sdk-kit-plugins": ["packages/plugins/src"],
+      "@lytics/sdk-kit-plugins/*": ["packages/plugins/src/*"],
+      "@lytics/sdk-kit-testing": ["packages/testing/src"],
+      "@lytics/sdk-kit-testing/*": ["packages/testing/src/*"]
+    }
+  },
+  "exclude": ["node_modules"],
+  "files": []
+}
