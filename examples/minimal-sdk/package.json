@@ -1,0 +1,20 @@
+{
+  "name": "minimal-sdk-example",
+  "version": "1.0.0",
+  "description": "Minimal example SDK built with @lytics/sdk-kit",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@lytics/sdk-kit": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
+
