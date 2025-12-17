@@ -9,7 +9,14 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      exclude: ['**/node_modules/**', '**/dist/**', '**/*.d.ts', '**/test/**'],
+      exclude: [
+        '**/node_modules/**',
+        '**/dist/**',
+        '**/*.d.ts',
+        '**/test/**',
+        '**/index.ts', // Barrel export files
+        '**/use.ts', // Legacy file
+      ],
     },
   },
   resolve: {

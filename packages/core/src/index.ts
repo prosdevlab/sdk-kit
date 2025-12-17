@@ -7,6 +7,8 @@
 export { Config } from './capabilities/config';
 // Capabilities (for plugin authors)
 export { Emitter as EventEmitter } from './capabilities/emitter';
+export { Expose } from './capabilities/expose';
+export { Namespace } from './capabilities/namespace';
 // Core SDK class
 export { SDK } from './sdk';
 // Types
