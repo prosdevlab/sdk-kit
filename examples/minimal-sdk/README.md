@@ -268,6 +268,29 @@ export const myPlugin: PluginFunction = (plugin, instance, config) => {
 sdk.use(myPlugin);
 ```
 
+## Runtime Verification
+
+This example includes runtime tests to verify the SDK works correctly:
+
+### Node.js Runtime Test
+
+```bash
+node examples/minimal-sdk/runtime-test.js
+```
+
+Tests the following features:
+- ✅ SDK creation and initialization
+- ✅ Plugin registration and lifecycle
+- ✅ Configuration management
+- ✅ Event handling and wildcards
+- ✅ Idempotency
+
+### Browser Runtime Test
+
+Open `runtime-test.html` in a browser to test the SDK in a browser environment.
+
+The runtime tests validate that all core features work correctly in real-world conditions.
+
 ## Next Steps
 
 - Check out the [Core Package README](../../packages/core/README.md) for full API documentation

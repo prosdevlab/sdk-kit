@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SDK Kit - Browser Runtime Test</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #333;
+            margin-top: 0;
+        }
+
+        .test {
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+        }
+
+        .pass {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .fail {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .summary {
+            margin-top: 20px;
+            padding: 20px;
+            background: #e9ecef;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        #output {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🧪 SDK Kit - Browser Runtime Test</h1>
+        <div class="info">Testing Core SDK in browser environment...</div>
+        <div id="output"></div>
+    </div>
+
+    <script type="module">
+        // Import the SDK from the built package
+        import { SDK } from '../../packages/core/dist/index.js';
+
+        const output = document.getElementById('output');
+        const results = [];
+
+        function log(message, type = 'info') {
+            const div = document.createElement('div');
+            div.className = `test ${type}`;
+            div.textContent = message;
+            output.appendChild(div);
+        }
+
+        function test(name, fn) {
+            try {
+                fn();
+                results.push({ name, status: 'pass' });
+                log(`✅ PASS: ${name}`, 'pass');
+            } catch (error) {
+                results.push({ name, status: 'fail', error: error.message });
+                log(`❌ FAIL: ${name} - ${error.message}`, 'fail');
+            }
+        }
+
+        // Create test plugin
+        function browserPlugin(plugin, instance, config) {
+            plugin.ns('browser');
+
+            plugin.defaults({
+                browser: { feature: 'test' }
+            });
+
+            plugin.expose({
+                getFeature() {
+                    return config.get('browser.feature');
+                },
+                testEmit(data) {
+                    plugin.emit('browser:test', data);
+                }
+            });
+
+            instance.on('sdk:ready', () => {
+                log('📦 Browser plugin initialized', 'info');
+            });
+        }
+
+        // Run tests
+        log('Starting browser runtime tests...', 'info');
+
+        test('SDK Creation', () => {
+            const sdk = new SDK();
+            if (!(sdk instanceof SDK)) throw new Error('SDK not created');
+        });
+
+        test('Plugin Registration', () => {
+            const sdk = new SDK();
+            sdk.use(browserPlugin);
+        });
+
+        let sdk;
+        test('SDK Initialization', () => {
+            sdk = new SDK({ browser: { feature: 'enabled' } });
+            sdk.use(browserPlugin);
+            sdk.init();
+        });
+
+        test('Configuration', () => {
+            const feature = sdk.getFeature();
+            if (feature !== 'enabled') {
+                throw new Error(`Expected 'enabled', got '${feature}'`);
+            }
+        });
+
+        test('Event Handling', () => {
+            let eventReceived = false;
+            sdk.on('browser:test', (data) => {
+                eventReceived = true;
+            });
+            sdk.testEmit({ test: true });
+            if (!eventReceived) throw new Error('Event not received');
+        });
+
+        test('Wildcard Events', () => {
+            let wildcardReceived = false;
+            sdk.on('browser:*', () => {
+                wildcardReceived = true;
+            });
+            sdk.testEmit({ wildcard: true });
+            if (!wildcardReceived) throw new Error('Wildcard not matched');
+        });
+
+        test('Lifecycle', () => {
+            let destroyed = false;
+            sdk.on('sdk:destroy', () => { destroyed = true; });
+            sdk.destroy();
+            if (!destroyed) throw new Error('Destroy event not fired');
+        });
+
+        // Summary
+        const passed = results.filter(r => r.status === 'pass').length;
+        const failed = results.filter(r => r.status === 'fail').length;
+
+        const summary = document.createElement('div');
+        summary.className = 'summary';
+        summary.innerHTML = `
+      <div>📊 Results: ${results.length} tests</div>
+      <div style="color: #28a745;">✅ Passed: ${passed}</div>
+      <div style="color: #dc3545;">❌ Failed: ${failed}</div>
+      <div style="margin-top: 10px;">${failed === 0 ? '🎉 All tests passed!' : '⚠️ Some tests failed'}</div>
+    `;
+        output.appendChild(summary);
+
+        console.log('Browser runtime tests complete:', { passed, failed, total: results.length });
+    </script>
+</body>
+
+</html>
