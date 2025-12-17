@@ -152,6 +152,95 @@ Description:
 
 ---
 
+## Phase Completion
+
+When finishing a phase, follow this checklist (inspired by [Spec-Kit](https://github.com/github/spec-kit)):
+
+### 1. Validate Definition of Done
+
+Review the "Definition of Done" section in your phase's `plan.md`:
+
+- [ ] All implementation tasks complete
+- [ ] All tests passing (unit + integration)
+- [ ] Test coverage meets target (>80%)
+- [ ] Type checking passes (strict mode)
+- [ ] Linting passes
+- [ ] Example/demo works end-to-end
+- [ ] Documentation updated (JSDoc, README, etc.)
+
+### 2. Runtime Validation
+
+Test the implementation in real-world conditions:
+
+- [ ] Run example SDK/application
+- [ ] Test in target environments (browser, Node.js, etc.)
+- [ ] Check for runtime errors (console logs, network tab)
+- [ ] Validate performance metrics
+- [ ] Test edge cases and error handling
+
+### 3. Repository Housekeeping
+
+Clean up and finalize the phase:
+
+- [ ] All PRs reviewed and merged to main
+- [ ] Close phase milestone on GitHub
+- [ ] Update `ROADMAP.md` to mark phase complete
+- [ ] Tag release (if applicable): `git tag v0.1.0`
+- [ ] Update main `README.md` if needed
+
+### 4. Retrospective (Optional but Recommended)
+
+Create a completion summary in the spec directory (e.g., `specs/phase-X/retrospective.md`):
+
+**What to include:**
+- **Delivered:** What was built
+- **Metrics:** Tests count, coverage %, lines of code
+- **Lessons Learned:** What worked well, what didn't
+- **Deviations:** Changes from original plan and why
+- **Recommendations:** Suggestions for next phase
+
+**Example structure:**
+```markdown
+# Phase X Retrospective
+
+## Summary
+Brief overview of what was accomplished.
+
+## Metrics
+- Tests: 192 passing
+- Coverage: 98.97%
+- Files: 15 created/modified
+- LOC: ~2000
+
+## What Went Well
+- Event-based lifecycle simplified implementation
+- High test coverage from the start
+
+## What Could Improve
+- Initial type definitions needed refinement
+
+## Deviations from Plan
+- Skipped separate Lifecycle class (used events instead)
+
+## Recommendations for Next Phase
+- Continue test-first approach
+- Document patterns as we discover them
+```
+
+### 5. Prepare Next Phase
+
+Set up for the next phase of work:
+
+- [ ] Review `ROADMAP.md` for next phase goals
+- [ ] Create new spec directory: `specs/phase-X-name/`
+- [ ] Write `spec.md` (what & why)
+- [ ] Write `plan.md` (how)
+- [ ] Write `tasks.md` (ordered breakdown)
+- [ ] Create GitHub milestone for next phase
+- [ ] Create issues from `tasks.md`
+
+---
+
 ## Why This Workflow?
 
 ### ✅ Benefits
