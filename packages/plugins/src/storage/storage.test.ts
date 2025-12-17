@@ -4,8 +4,8 @@
 
 import { SDK } from '@lytics/sdk-kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { StoragePluginConfig } from './index';
-import { storagePlugin } from './index';
+import type { StoragePluginConfig } from './storage';
+import { storagePlugin } from './storage';
 
 // Extend SDK type to include storage API
 interface SDKWithStorage extends SDK {
@@ -407,6 +407,48 @@ describe('Storage Plugin', () => {
       expect(sdk.storage.get('int')).toBe(42);
       expect(sdk.storage.get('float')).toBe(3.14);
       expect(sdk.storage.get('zero')).toBe(0);
+    });
+  });
+
+  describe('Lifecycle Integration', () => {
+    it('should log warning on sdk:ready if backend is not supported', () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      // Mock localStorage to be unsupported
+      const originalSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = () => {
+        throw new Error('localStorage is disabled');
+      };
+
+      // Create new SDK and init to trigger sdk:ready
+      const testSdk = new SDK() as SDKWithStorage;
+      testSdk.use(storagePlugin);
+      testSdk.init();
+
+      // Should have logged warning about fallback
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Storage backend 'localStorage' is not supported")
+      );
+
+      // Restore
+      Storage.prototype.setItem = originalSetItem;
+      warnSpy.mockRestore();
+      testSdk.destroy();
+    });
+
+    it('should not log warning on sdk:ready if backend is supported', () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      // Create new SDK and init to trigger sdk:ready
+      const testSdk = new SDK() as SDKWithStorage;
+      testSdk.use(storagePlugin);
+      testSdk.init();
+
+      // Should NOT have logged warning (localStorage is supported in jsdom)
+      expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('Storage backend'));
+
+      warnSpy.mockRestore();
+      testSdk.destroy();
     });
   });
 });
