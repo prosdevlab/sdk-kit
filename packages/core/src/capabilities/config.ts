@@ -68,6 +68,30 @@ export class Config {
   }
 
   /**
+   * Merge configuration values (new values override existing).
+   *
+   * New configuration values take precedence over existing values.
+   * This is the opposite of defaults() and is used when user provides new config.
+   *
+   * @param config - Configuration object to merge
+   *
+   * @example
+   * ```typescript
+   * const config = new Config({ api: { timeout: 3000 } });
+   *
+   * // User provides new config
+   * config.merge({ api: { timeout: 10000, retries: 3 } });
+   *
+   * // Result: { api: { timeout: 10000, retries: 3 } }
+   * // New timeout (10000) wins over existing (3000)
+   * ```
+   */
+  merge(config: Record<string, any>): void {
+    // Regular merge: new config (source) wins over existing (target)
+    this.data = deepMerge(config, this.data);
+  }
+
+  /**
    * Get a configuration value by dot-notation path.
    *
    * @param path - Dot-notation path (e.g., 'api.timeout')
@@ -112,7 +136,9 @@ export class Config {
    */
   set(path: string, value: any): void {
     const keys = path.split('.');
-    const lastKey = keys.pop()!;
+    const lastKey = keys.pop();
+    if (!lastKey) return; // Guard against empty path
+
     let current: any = this.data;
 
     // Create intermediate objects

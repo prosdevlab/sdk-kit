@@ -141,6 +141,7 @@ export class SDK {
    * Emits `sdk:init` event before initialization and `sdk:ready` after.
    * Idempotent - can be called multiple times safely.
    *
+   * @param config - Optional configuration to merge with existing config
    * @returns Promise that resolves when initialization is complete
    *
    * @example
@@ -149,13 +150,18 @@ export class SDK {
    *   console.log('SDK is ready!');
    * });
    *
-   * await sdk.init();
+   * await sdk.init({ api: { timeout: 5000 } });
    * ```
    */
-  async init(): Promise<void> {
+  async init(config?: SDKConfig): Promise<void> {
     if (this.isInitialized) {
       console.warn('SDK already initialized');
       return;
+    }
+
+    // Merge config if provided (new values override defaults)
+    if (config) {
+      this.configInstance.merge(config);
     }
 
     // Emit init event (plugins can listen for this)
