@@ -1,219 +1,398 @@
-# SDK Kit Plugins
+# @lytics/sdk-kit-plugins
 
-Essential, battle-tested plugins for SDK Kit.
+Essential plugins for SDK Kit providing battle-tested functionality for modern web SDKs.
 
-## Plugin Structure
+## Overview
 
-All plugins follow a consistent structure for maintainability and proper test coverage:
+This package contains 6 essential plugins that cover common SDK needs:
 
-```
-plugin-name/
-├── plugin-name.ts        # Implementation (tracked by coverage)
-├── index.ts              # Barrel export (excluded from coverage)
-├── plugin-name.test.ts   # Unit tests
-├── README.md             # Plugin documentation
-└── [subdirs/]            # Optional: backend implementations, utilities, etc.
-```
+- **Storage** - Multi-backend storage (localStorage, sessionStorage, cookies, memory)
+- **Consent** - GDPR/CCPA consent management with platform adapters
+- **Context** - Automatic page, device, screen, and environment context collection
+- **Poll** - Promise-based async polling utilities
+- **Queue** - Event batching and queuing with persistence
+- **Transport** - HTTP transport abstraction with retry logic
 
-### Why This Structure?
+## Installation
 
-1. **Coverage Tracking**: Implementation files (e.g., `poll.ts`, `storage.ts`) are tracked by coverage tools
-2. **Barrel Exports**: `index.ts` files are excluded from coverage as they only re-export
-3. **Consistency**: Same pattern across all plugins makes the codebase easier to navigate
-4. **Type Safety**: Each plugin exports its interface for type-safe usage
-
-### Example: Poll Plugin
-
-```
-poll/
-├── poll.ts           # Core implementation
-├── index.ts          # Exports: pollPlugin, PollPlugin, PollOptions, PollCondition
-├── poll.test.ts      # 33 unit tests
-└── README.md         # API documentation
+```bash
+npm install @lytics/sdk-kit @lytics/sdk-kit-plugins
 ```
 
-**poll.ts** contains:
-```typescript
-export interface PollOptions { /* ... */ }
-export type PollCondition = () => boolean;
-export interface PollPlugin { /* ... */ }
-export const pollPlugin: PluginFunction = (plugin, instance, config) => {
-  // Implementation
-};
-```
-
-**index.ts** contains:
-```typescript
-export type { PollCondition, PollOptions, PollPlugin } from './poll';
-export { pollPlugin } from './poll';
-```
-
-### Example: Storage Plugin (with subdirectories)
-
-```
-storage/
-├── backends/
-│   ├── types.ts          # Backend interfaces
-│   ├── memory.ts         # Memory backend
-│   ├── localStorage.ts   # localStorage backend
-│   ├── sessionStorage.ts # sessionStorage backend
-│   └── cookie.ts         # Cookie backend
-├── storage.ts            # Core implementation
-├── index.ts              # Barrel export
-├── storage.test.ts       # Unit tests
-└── README.md             # API documentation
-```
-
-## Plugin Development Guidelines
-
-### 1. Implementation File (`plugin-name.ts`)
-
-- Export all public types and interfaces
-- Export the plugin function as a named export
-- Use pragmatic `any` types where flexibility is needed (Biome configured to allow)
-- Include JSDoc comments for public APIs
-
-```typescript
-/**
- * Plugin Name
- *
- * Brief description of what the plugin does.
- */
-
-export interface PluginOptions {
-  // Configuration options
-}
-
-export interface PluginAPI {
-  // Public API methods
-}
-
-export const pluginNamePlugin: PluginFunction = (plugin, instance, config) => {
-  plugin.ns('plugin.name');
-  plugin.defaults({ /* ... */ });
-  plugin.expose({ /* ... */ });
-};
-```
-
-### 2. Barrel Export (`index.ts`)
-
-- Re-export all public types and the plugin function
-- Keep it simple - no logic here
-- This file is excluded from coverage
-
-```typescript
-/**
- * Plugin Name - Barrel Export
- */
-
-export type { PluginOptions, PluginAPI } from './plugin-name';
-export { pluginNamePlugin } from './plugin-name';
-```
-
-### 3. Tests (`plugin-name.test.ts`)
-
-- Aim for 100% line coverage of implementation
-- Test all public API methods
-- Test edge cases and error handling
-- Test lifecycle integration (sdk:ready, sdk:destroy)
-- Use `vi.useFakeTimers()` for time-dependent tests
-- Mock console.warn/error when testing error paths
+## Quick Start
 
 ```typescript
 import { SDK } from '@lytics/sdk-kit';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { pluginNamePlugin } from './plugin-name';
+import { 
+  storagePlugin,
+  consentPlugin,
+  contextPlugin,
+  pollPlugin,
+  queuePlugin,
+  transportPlugin
+} from '@lytics/sdk-kit-plugins';
 
-describe('Plugin Name', () => {
-  let sdk: SDK;
+const sdk = new SDK();
 
-  beforeEach(() => {
-    sdk = new SDK();
-    sdk.use(pluginNamePlugin);
-  });
+// Use all plugins
+sdk.use(storagePlugin);
+sdk.use(consentPlugin);
+sdk.use(contextPlugin);
+sdk.use(pollPlugin);
+sdk.use(queuePlugin);
+sdk.use(transportPlugin);
 
-  afterEach(() => {
-    sdk.destroy();
-  });
-
-  // Tests...
+// Initialize
+await sdk.init({
+  storage: {
+    namespace: 'myapp',
+    defaultBackend: 'localStorage'
+  },
+  consent: {
+    categories: {
+      analytics: 'pending',
+      marketing: 'pending'
+    },
+    persist: true
+  },
+  queue: {
+    maxSize: 50,
+    flushInterval: 5000
+  },
+  transport: {
+    retries: 3,
+    timeout: 5000
+  }
 });
 ```
 
-### 4. Documentation (`README.md`)
+## Individual Plugin Imports
 
-Each plugin should have comprehensive documentation:
+You can also import plugins individually for better tree-shaking:
 
-- Overview and use cases
-- Installation (if standalone)
-- Configuration options
-- API reference with examples
-- Events emitted
-- Real-world usage examples
+```typescript
+// Import specific plugins
+import { storagePlugin } from '@lytics/sdk-kit-plugins/storage';
+import { consentPlugin } from '@lytics/sdk-kit-plugins/consent';
+import { contextPlugin } from '@lytics/sdk-kit-plugins/context';
+import { pollPlugin } from '@lytics/sdk-kit-plugins/poll';
+import { queuePlugin } from '@lytics/sdk-kit-plugins/queue';
+import { transportPlugin } from '@lytics/sdk-kit-plugins/transport';
+```
+
+## Plugins
+
+### Storage Plugin
+
+Multi-backend storage with TTL, namespacing, and JSON serialization.
+
+```typescript
+import { storagePlugin } from '@lytics/sdk-kit-plugins';
+
+sdk.use(storagePlugin);
+
+// Use storage
+sdk.storage.set('key', 'value', { backend: 'localStorage', ttl: 3600 });
+const value = sdk.storage.get('key');
+sdk.storage.remove('key');
+```
+
+**Features:**
+- Multiple backends (localStorage, sessionStorage, cookies, memory)
+- Automatic TTL expiration
+- Namespace isolation
+- JSON serialization
+- Graceful degradation
+
+[Full Documentation](./src/storage/README.md)
+
+### Consent Plugin
+
+State-based consent management with platform adapters for OneTrust, Cookiebot, and Usercentrics.
+
+```typescript
+import { consentPlugin } from '@lytics/sdk-kit-plugins';
+
+sdk.use(consentPlugin);
+
+// Check consent
+if (sdk.consent.isGranted('analytics')) {
+  // Track analytics
+}
+
+// Wait for consent
+const granted = await sdk.consent.waitForConsent('marketing', { timeout: 5000 });
+
+// Update consent
+sdk.consent.grant(['analytics', 'marketing']);
+sdk.consent.deny('social');
+```
+
+**Features:**
+- Category-based consent (necessary, functional, analytics, marketing, social)
+- Inferred consent (reduces banner fatigue)
+- Platform adapters (OneTrust, Cookiebot, Usercentrics)
+- Promise-based `waitForConsent()` API
+- Cookie/localStorage persistence
+- Nuclear opt-out with `revoke()`
+- Metadata tracking and policy versioning
+
+[Full Documentation](./src/consent/README.md)
+
+### Context Plugin
+
+Automatic collection of page, device, screen, and environment context.
+
+```typescript
+import { contextPlugin } from '@lytics/sdk-kit-plugins';
+
+sdk.use(contextPlugin);
+
+// Collect all context
+const context = sdk.context.collect();
+// { page, device, screen, environment }
+
+// Individual collectors
+const page = sdk.context.getPage();
+const device = sdk.context.getDevice();
+const screen = sdk.context.getScreen();
+const env = sdk.context.getEnvironment();
+```
+
+**Features:**
+- Page context (URL, path, query params, referrer, title, session)
+- Device context (type, user agent)
+- Screen context (dimensions)
+- Environment context (timezone, language, cookies, DNT, storage)
+- Privacy-first query parameter handling (UTM-only by default)
+- External referrer filtering
+- Cookie-based session detection
+- Caching with manual refresh
+
+[Full Documentation](./src/context/README.md)
+
+### Poll Plugin
+
+Promise-based async polling for DOM elements, globals, or custom conditions.
+
+```typescript
+import { pollPlugin } from '@lytics/sdk-kit-plugins';
+
+sdk.use(pollPlugin);
+
+// Poll for DOM element
+await sdk.poll.element('#my-element');
+
+// Poll for global variable
+await sdk.poll.global('myLib');
+
+// Custom condition
+await sdk.poll.waitFor(
+  () => document.readyState === 'complete',
+  { interval: 100, timeout: 5000 }
+);
+```
+
+**Features:**
+- Promise-based API (modern async/await)
+- Immediate check (no delay on first attempt)
+- Configurable interval and timeout
+- Event emission (`poll:start`, `poll:success`, `poll:timeout`)
+- Lifecycle integration (cleanup on destroy)
+- Convenience methods for DOM and globals
+
+[Full Documentation](./src/poll/README.md)
+
+### Queue Plugin
+
+Event batching and queuing with automatic flushing, persistence, and retry support.
+
+```typescript
+import { queuePlugin } from '@lytics/sdk-kit-plugins';
+
+sdk.use(queuePlugin);
+
+// Add items to queue
+sdk.queue.add({ event: 'click', target: 'button' });
+
+// Manual flush
+sdk.queue.flush();
+
+// Queue auto-flushes when maxSize or flushInterval reached
+sdk.on('queue:flush', (items) => {
+  // Send items via transport
+  sdk.transport.fetch('/events', {
+    method: 'POST',
+    body: JSON.stringify(items)
+  });
+});
+```
+
+**Features:**
+- Auto-flush based on size or interval
+- Persistence to storage (survives page reloads)
+- FIFO limiting when maxQueueSize reached
+- Lifecycle integration (flush on destroy)
+- Event emission (`queue:add`, `queue:flush`, `queue:error`)
+- `beforeunload` handling (flush before page unload)
+
+[Full Documentation](./src/queue/README.md)
+
+### Transport Plugin
+
+HTTP transport abstraction with automatic transport selection, retry logic, and hooks.
+
+```typescript
+import { transportPlugin } from '@lytics/sdk-kit-plugins';
+
+sdk.use(transportPlugin);
+
+// Fetch transport (modern, default)
+await sdk.transport.fetch('/api/events', {
+  method: 'POST',
+  body: JSON.stringify({ event: 'pageview' })
+});
+
+// Beacon transport (for unload events)
+sdk.transport.beacon('/api/events', {
+  event: 'page_exit'
+});
+
+// XHR transport (fallback for older browsers)
+await sdk.transport.xhr('/api/events', {
+  method: 'POST',
+  body: JSON.stringify({ event: 'click' })
+});
+
+// Pixel transport (ultimate fallback)
+sdk.transport.pixel('/api/track.gif?event=pageview');
+```
+
+**Features:**
+- Multiple transports (fetch, beacon, XHR, pixel)
+- Automatic transport selection
+- Retry logic with exponential backoff
+- Request/response hooks (`beforeSend`, `afterSend`)
+- Event emission (`transport:success`, `transport:error`, `transport:retry`)
+- Timeout handling
+
+[Full Documentation](./src/transport/README.md)
+
+## Plugin Combinations
+
+Plugins work together seamlessly:
+
+### Consent + Queue
+
+```typescript
+// Queue events until consent is granted
+sdk.queue.add({ event: 'pageview' });
+
+sdk.on('queue:flush', async (items) => {
+  // Only send if analytics consent granted
+  if (sdk.consent.isGranted('analytics')) {
+    await sdk.transport.fetch('/events', {
+      method: 'POST',
+      body: JSON.stringify(items)
+    });
+  }
+});
+```
+
+### Context + Transport
+
+```typescript
+// Auto-attach context to every request
+sdk.transport.configure({
+  beforeSend: (request) => {
+    const context = sdk.context.collect();
+    return {
+      ...request,
+      body: JSON.stringify({
+        ...JSON.parse(request.body || '{}'),
+        context
+      })
+    };
+  }
+});
+```
+
+### Poll + Queue
+
+```typescript
+// Wait for third-party library, then initialize queue
+await sdk.poll.global('AnalyticsLib');
+sdk.use(queuePlugin); // Safe to use now
+```
+
+## Browser Compatibility
+
+All plugins support:
+- Modern browsers (Chrome, Firefox, Safari, Edge)
+- ES2015+ (transpile for older browsers if needed)
+- jsdom for testing
+
+Individual plugin compatibility:
+- **Storage**: Graceful fallback to memory when storage unavailable
+- **Consent**: Cookie and localStorage fallback
+- **Context**: Works without browser APIs (returns defaults)
+- **Poll**: Requires setTimeout/DOM APIs
+- **Queue**: Requires storage for persistence
+- **Transport**: Fetch → Beacon → XHR → Pixel fallback
+
+## TypeScript
+
+All plugins are fully typed. Import types alongside plugins:
+
+```typescript
+import type { 
+  StoragePlugin,
+  ConsentPlugin,
+  ContextPlugin,
+  PollPlugin,
+  QueuePlugin,
+  TransportPlugin
+} from '@lytics/sdk-kit-plugins';
+
+// Extended SDK interface
+interface MySDK extends SDK {
+  storage: StoragePlugin;
+  consent: ConsentPlugin;
+  context: ContextPlugin;
+  poll: PollPlugin;
+  queue: QueuePlugin;
+  transport: TransportPlugin;
+}
+
+const sdk = new SDK() as MySDK;
+```
 
 ## Testing
 
-```bash
-# Run all plugin tests
-pnpm test packages/plugins/
+All plugins include comprehensive unit tests. To run tests:
 
-# Run specific plugin tests
-pnpm test packages/plugins/src/poll/poll.test.ts
+```bash
+# Run all tests
+pnpm test
+
+# Run tests in watch mode
+pnpm test:watch
 
 # Run with coverage
-pnpm test:coverage packages/plugins/src/poll/poll.test.ts
+pnpm test:coverage
 ```
 
-## Coverage Goals
+## License
 
-- **Line Coverage**: 100%
-- **Branch Coverage**: >85%
-- **Function Coverage**: 100%
-
-Use `pnpm test:coverage` to verify coverage for your plugin.
-
-## Linting
-
-Biome is configured to allow `any` types in:
-- Test files (`*.test.ts`, `*.spec.ts`)
-- Plugin implementations where flexibility is needed
-
-This is intentional for pragmatic flexibility. See `biome.json` for configuration.
-
-## Available Plugins
-
-### Poll Plugin
-Wait for external scripts, DOM elements, or custom conditions.
-
-```typescript
-await sdk.poll.waitFor(() => window.jQuery);
-await sdk.poll.element('#modal');
-await sdk.poll.global('window.dataLayer');
-```
-
-[Full Documentation →](./src/poll/README.md)
-
-### Storage Plugin
-Universal storage API with automatic backend selection and fallback.
-
-```typescript
-sdk.storage.set('key', { data: 'value' });
-const data = sdk.storage.get('key');
-```
-
-[Full Documentation →](./src/storage/README.md)
+MIT
 
 ## Contributing
 
-When adding a new plugin:
+See [CONTRIBUTING.md](../../CONTRIBUTING.md) for guidelines.
 
-1. Follow the structure outlined above
-2. Write comprehensive tests (aim for 100% coverage)
-3. Document the API in a README
-4. Update this file to list the new plugin
-5. Add to `biome.json` overrides if using `any` types intentionally
+## Links
 
-## Questions?
-
-See the [main SDK Kit documentation](../../README.md) or check existing plugins for reference implementations.
-
+- [SDK Kit Core](../core/README.md)
+- [Documentation](../../docs/)
+- [Examples](../../examples/)
+- [Roadmap](../../ROADMAP.md)
