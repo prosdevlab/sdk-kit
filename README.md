@@ -141,6 +141,20 @@ if (!PLUGIN_EXCLUDED_STORAGE) {
 }
 ```
 
+## Documentation
+
+### [Plugin Development Guide](./docs/plugin-development-guide.md)
+
+Comprehensive guide for building SDK Kit plugins, covering:
+
+- **Plugin Types** - Storage-like, collectors, utilities, and orchestration plugins
+- **Design Patterns** - Capability injection, lazy initialization, graceful degradation
+- **Testing Strategies** - Unit tests, integration tests, and coverage targets
+- **Best Practices** - From 6 production plugins in the essential plugins package
+- **Tier 1 vs Tier 2** - When to build generic vs. company-specific plugins
+
+Perfect for developers building custom plugins or contributing to the core plugin library.
+
 ## Development Workflow
 
 ### Running Tests
@@ -247,6 +261,7 @@ We welcome contributions! Here's how to get involved:
 
 - **[Development Workflow](./WORKFLOW.md)** - How we plan, track, and implement features
 - **[Contributing Guide](./CONTRIBUTING.md)** - Code style, PR process, and guidelines
+- **[Plugin Development Guide](./docs/plugin-development-guide.md)** - Building plugins for SDK Kit
 
 Our workflow follows a spec-driven approach where detailed specifications live in the `specs/` directory, and GitHub issues are used for tracking progress.
 
