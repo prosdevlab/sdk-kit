@@ -22,7 +22,8 @@
       "linter": {
         "rules": {
           "suspicious": {
-            "noExplicitAny": "off"
+            "noExplicitAny": "off",
+            "noDocumentCookie": "off"
           }
         }
       }
@@ -33,7 +34,8 @@
         "packages/core/src/sdk.ts",
         "packages/plugins/src/poll/poll.ts",
         "packages/plugins/src/storage/storage.ts",
-        "packages/plugins/src/queue/queue.ts"
+        "packages/plugins/src/queue/queue.ts",
+        "packages/plugins/src/consent/consent.ts"
       ],
       "linter": {
         "rules": {

@@ -6,6 +6,17 @@
 export const PLUGINS_VERSION = '0.1.0';
 
 export type {
+  ConsentCategory,
+  ConsentMetadata,
+  ConsentPlugin,
+  ConsentPluginConfig,
+  ConsentRecord,
+  ConsentState,
+  ConsentStatus,
+} from './consent';
+// Consent Plugin
+export { consentPlugin } from './consent';
+export type {
   ContextPlugin,
   ContextPluginConfig,
   DeviceContext,
