@@ -3,9 +3,9 @@
  */
 
 import { SDK } from '@lytics/sdk-kit';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import transportPlugin from './transport';
-import type { TransportPlugin, TransportResponse } from './types';
+import type { TransportPlugin } from './types';
 
 describe('Transport Plugin', () => {
   let sdk: SDK & { transport: TransportPlugin };
@@ -43,7 +43,7 @@ describe('Transport Plugin', () => {
         json: vi.fn().mockResolvedValue({ success: true }),
         text: vi.fn().mockResolvedValue('{"success":true}'),
       };
-      global.fetch = vi.fn().mockResolvedValue(mockResponse);
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
 
       const response = await sdk.transport.send({
         url: 'https://api.example.com/events',
@@ -68,7 +68,7 @@ describe('Transport Plugin', () => {
 
     it('should send GET request', async () => {
       const mockResponse = { ok: true, status: 200, text: vi.fn().mockResolvedValue('') };
-      global.fetch = vi.fn().mockResolvedValue(mockResponse);
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
 
       await sdk.transport.send({
         url: 'https://api.example.com/ping',
@@ -85,7 +85,7 @@ describe('Transport Plugin', () => {
 
     it('should include custom headers', async () => {
       const mockResponse = { ok: true, status: 200, text: vi.fn().mockResolvedValue('') };
-      global.fetch = vi.fn().mockResolvedValue(mockResponse);
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
 
       await sdk.transport.send({
         url: 'https://api.example.com/events',
@@ -107,7 +107,7 @@ describe('Transport Plugin', () => {
     });
 
     it('should handle timeout', async () => {
-      global.fetch = vi.fn().mockImplementation(
+      globalThis.fetch = vi.fn().mockImplementation(
         () =>
           new Promise((_, reject) => {
             setTimeout(() => reject(new Error('AbortError')), 100);
@@ -125,7 +125,7 @@ describe('Transport Plugin', () => {
     });
 
     it('should handle network error', async () => {
-      global.fetch = vi.fn().mockRejectedValue(new Error('Network error'));
+      globalThis.fetch = vi.fn().mockRejectedValue(new Error('Network error'));
 
       const response = await sdk.transport.send({
         url: 'https://api.example.com/events',
@@ -138,7 +138,7 @@ describe('Transport Plugin', () => {
 
     it('should handle non-JSON response', async () => {
       const mockResponse = { ok: true, status: 200, text: vi.fn().mockResolvedValue('Not JSON') };
-      global.fetch = vi.fn().mockResolvedValue(mockResponse);
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
 
       const response = await sdk.transport.send({
         url: 'https://api.example.com/events',
@@ -150,7 +150,7 @@ describe('Transport Plugin', () => {
 
     it('should handle empty response', async () => {
       const mockResponse = { ok: true, status: 200, text: vi.fn().mockResolvedValue('') };
-      global.fetch = vi.fn().mockResolvedValue(mockResponse);
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
 
       const response = await sdk.transport.send({
         url: 'https://api.example.com/events',
@@ -220,8 +220,8 @@ describe('Transport Plugin', () => {
   describe('XHR Transport', () => {
     it('should fallback to XHR when fetch unavailable', async () => {
       // Remove fetch
-      const originalFetch = global.fetch;
-      delete (global as { fetch?: unknown }).fetch;
+      const originalFetch = globalThis.fetch;
+      delete (globalThis as { fetch?: unknown }).fetch;
 
       // Create a mock XHR class
       class MockXHR {
@@ -242,7 +242,7 @@ describe('Transport Plugin', () => {
         responseText = '{"success":true}';
       }
 
-      global.XMLHttpRequest = MockXHR as unknown as typeof XMLHttpRequest;
+      globalThis.XMLHttpRequest = MockXHR as unknown as typeof XMLHttpRequest;
 
       const response = await sdk.transport.send({
         url: 'https://api.example.com/events',
@@ -252,7 +252,7 @@ describe('Transport Plugin', () => {
       expect(response.ok).toBe(true);
 
       // Restore fetch
-      global.fetch = originalFetch;
+      globalThis.fetch = originalFetch;
     });
 
     it('should use XHR when explicitly requested', async () => {
@@ -273,7 +273,7 @@ describe('Transport Plugin', () => {
         responseText = '';
       }
 
-      global.XMLHttpRequest = MockXHR as unknown as typeof XMLHttpRequest;
+      globalThis.XMLHttpRequest = MockXHR as unknown as typeof XMLHttpRequest;
 
       const response = await sdk.transport.send({
         url: 'https://api.example.com/events',
@@ -287,8 +287,8 @@ describe('Transport Plugin', () => {
   describe('Pixel Transport', () => {
     it('should use pixel when explicitly requested', async () => {
       // Mock Image to trigger onload immediately
-      const originalImage = global.Image;
-      global.Image = class MockImage {
+      const originalImage = globalThis.Image;
+      globalThis.Image = class MockImage {
         src = '';
         onload: (() => void) | null = null;
         onerror: (() => void) | null = null;
@@ -310,13 +310,13 @@ describe('Transport Plugin', () => {
       expect(response.ok).toBe(true);
       expect(response.status).toBe(200);
 
-      global.Image = originalImage;
+      globalThis.Image = originalImage;
     });
 
     it('should flatten nested data for query params', async () => {
       // Mock Image to trigger onload immediately
-      const originalImage = global.Image;
-      global.Image = class MockImage {
+      const originalImage = globalThis.Image;
+      globalThis.Image = class MockImage {
         src = '';
         onload: (() => void) | null = null;
         onerror: (() => void) | null = null;
@@ -340,14 +340,14 @@ describe('Transport Plugin', () => {
 
       expect(response.ok).toBe(true);
 
-      global.Image = originalImage;
+      globalThis.Image = originalImage;
     });
   });
 
   describe('Retry Logic', () => {
     it('should retry on 5xx errors', async () => {
       let attempts = 0;
-      global.fetch = vi.fn().mockImplementation(() => {
+      globalThis.fetch = vi.fn().mockImplementation(() => {
         attempts++;
         if (attempts < 3) {
           return Promise.resolve({ ok: false, status: 500, text: vi.fn().mockResolvedValue('') });
@@ -366,7 +366,7 @@ describe('Transport Plugin', () => {
 
     it('should not retry on 4xx errors', async () => {
       let attempts = 0;
-      global.fetch = vi.fn().mockImplementation(() => {
+      globalThis.fetch = vi.fn().mockImplementation(() => {
         attempts++;
         return Promise.resolve({ ok: false, status: 404, text: vi.fn().mockResolvedValue('') });
       });
@@ -383,7 +383,7 @@ describe('Transport Plugin', () => {
 
     it('should respect max retries', async () => {
       let attempts = 0;
-      global.fetch = vi.fn().mockImplementation(() => {
+      globalThis.fetch = vi.fn().mockImplementation(() => {
         attempts++;
         return Promise.resolve({ ok: false, status: 500, text: vi.fn().mockResolvedValue('') });
       });
@@ -401,7 +401,7 @@ describe('Transport Plugin', () => {
       const delays: number[] = [];
       let lastTime = Date.now();
 
-      global.fetch = vi.fn().mockImplementation(() => {
+      globalThis.fetch = vi.fn().mockImplementation(() => {
         const now = Date.now();
         if (delays.length > 0) {
           delays.push(now - lastTime);
@@ -424,7 +424,7 @@ describe('Transport Plugin', () => {
   describe('Hooks', () => {
     it('should call beforeSend hook', async () => {
       const mockResponse = { ok: true, status: 200, text: vi.fn().mockResolvedValue('') };
-      global.fetch = vi.fn().mockResolvedValue(mockResponse);
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
 
       const beforeSend = vi.fn((req) => {
         req.headers = { ...req.headers, 'X-Custom': 'value' };
@@ -450,7 +450,7 @@ describe('Transport Plugin', () => {
 
     it('should call afterSend hook', async () => {
       const mockResponse = { ok: true, status: 200, text: vi.fn().mockResolvedValue('') };
-      global.fetch = vi.fn().mockResolvedValue(mockResponse);
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
 
       const afterSend = vi.fn();
 
@@ -470,7 +470,7 @@ describe('Transport Plugin', () => {
 
     it('should support async beforeSend hook', async () => {
       const mockResponse = { ok: true, status: 200, text: vi.fn().mockResolvedValue('') };
-      global.fetch = vi.fn().mockResolvedValue(mockResponse);
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
 
       const beforeSend = vi.fn(async (req) => {
         await new Promise((resolve) => setTimeout(resolve, 10));
@@ -491,7 +491,7 @@ describe('Transport Plugin', () => {
   describe('Events', () => {
     it('should emit transport:send event', async () => {
       const mockResponse = { ok: true, status: 200, text: vi.fn().mockResolvedValue('') };
-      global.fetch = vi.fn().mockResolvedValue(mockResponse);
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
 
       const listener = vi.fn();
       sdk.on('transport:send', listener);
@@ -509,7 +509,7 @@ describe('Transport Plugin', () => {
 
     it('should emit transport:success event', async () => {
       const mockResponse = { ok: true, status: 200, text: vi.fn().mockResolvedValue('') };
-      global.fetch = vi.fn().mockResolvedValue(mockResponse);
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
 
       const listener = vi.fn();
       sdk.on('transport:success', listener);
@@ -527,7 +527,7 @@ describe('Transport Plugin', () => {
     });
 
     it('should emit transport:error event', async () => {
-      global.fetch = vi
+      globalThis.fetch = vi
         .fn()
         .mockImplementation(() =>
           Promise.resolve({ ok: false, status: 500, text: vi.fn().mockResolvedValue('') })
@@ -548,7 +548,7 @@ describe('Transport Plugin', () => {
   describe('Configuration', () => {
     it('should use default timeout', async () => {
       const mockResponse = { ok: true, status: 200, text: vi.fn().mockResolvedValue('') };
-      global.fetch = vi.fn().mockResolvedValue(mockResponse);
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
 
       await sdk.transport.send({
         url: 'https://api.example.com/events',
@@ -560,7 +560,7 @@ describe('Transport Plugin', () => {
 
     it('should use configured defaults', async () => {
       const mockResponse = { ok: true, status: 200, text: vi.fn().mockResolvedValue('') };
-      global.fetch = vi.fn().mockResolvedValue(mockResponse);
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
 
       sdk.transport.configure({
         defaultTimeout: 10000,
@@ -578,7 +578,7 @@ describe('Transport Plugin', () => {
   describe('Transport Selection', () => {
     it('should select fetch by default', async () => {
       const mockResponse = { ok: true, status: 200, text: vi.fn().mockResolvedValue('') };
-      global.fetch = vi.fn().mockResolvedValue(mockResponse);
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
 
       await sdk.transport.send({
         url: 'https://api.example.com/events',
@@ -608,6 +608,280 @@ describe('Transport Plugin', () => {
       // Just verify it doesn't throw
       sdk.destroy();
       expect(true).toBe(true);
+    });
+  });
+
+  describe('Error Handling', () => {
+    it('should handle no supported transport available', async () => {
+      // Remove all transports
+      const originalFetch = globalThis.fetch;
+      const originalXHR = globalThis.XMLHttpRequest;
+      const originalImage = globalThis.Image;
+      const originalBeacon = navigator.sendBeacon;
+
+      delete (globalThis as { fetch?: unknown }).fetch;
+      delete (globalThis as { XMLHttpRequest?: unknown }).XMLHttpRequest;
+      delete (globalThis as { Image?: unknown }).Image;
+      Object.defineProperty(navigator, 'sendBeacon', {
+        value: undefined,
+        writable: true,
+      });
+
+      const response = await sdk.transport.send({
+        url: 'https://api.example.com/events',
+        retries: 0,
+      });
+
+      expect(response.ok).toBe(false);
+      expect(response.error?.message).toContain('No supported transport');
+
+      // Restore
+      globalThis.fetch = originalFetch;
+      globalThis.XMLHttpRequest = originalXHR;
+      globalThis.Image = originalImage;
+      Object.defineProperty(navigator, 'sendBeacon', {
+        value: originalBeacon,
+        writable: true,
+      });
+    });
+
+    it('should handle exception in retry logic', async () => {
+      globalThis.fetch = vi.fn().mockImplementation(() => {
+        throw new Error('Unexpected error');
+      });
+
+      const response = await sdk.transport.send({
+        url: 'https://api.example.com/events',
+        retries: 1,
+      });
+
+      expect(response.ok).toBe(false);
+      expect(response.error?.message).toBe('Unexpected error');
+    });
+
+    it('should handle exception in beforeSend hook', async () => {
+      sdk.transport.configure({
+        beforeSend: () => {
+          throw new Error('Hook error');
+        },
+      });
+
+      const response = await sdk.transport.send({
+        url: 'https://api.example.com/events',
+        retries: 0,
+      });
+
+      expect(response.ok).toBe(false);
+      expect(response.error?.message).toBe('Hook error');
+
+      // Reset hook
+      sdk.transport.configure({
+        beforeSend: undefined,
+      });
+    });
+
+    it('should handle beacon exception', async () => {
+      Object.defineProperty(navigator, 'sendBeacon', {
+        value: vi.fn(() => {
+          throw new Error('Beacon error');
+        }),
+        writable: true,
+      });
+
+      const response = await sdk.transport.send({
+        url: 'https://api.example.com/events',
+        transport: 'beacon',
+        retries: 0,
+      });
+
+      expect(response.ok).toBe(false);
+      expect(response.error?.message).toBe('Beacon error');
+    });
+
+    it('should handle pixel timeout', async () => {
+      const originalImage = globalThis.Image;
+      globalThis.Image = class MockImage {
+        src = '';
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor() {
+          // Don't trigger any callbacks - let it timeout
+        }
+      } as unknown as typeof Image;
+
+      const response = await sdk.transport.send({
+        url: 'https://api.example.com/pixel',
+        transport: 'pixel',
+        timeout: 100,
+        retries: 0,
+      });
+
+      expect(response.ok).toBe(false);
+      expect(response.error?.message).toBe('Request timeout');
+
+      globalThis.Image = originalImage;
+    });
+
+    it('should handle pixel error', async () => {
+      const originalImage = globalThis.Image;
+      globalThis.Image = class MockImage {
+        src = '';
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor() {
+          setTimeout(() => {
+            if (this.onerror) {
+              this.onerror();
+            }
+          }, 0);
+        }
+      } as unknown as typeof Image;
+
+      const response = await sdk.transport.send({
+        url: 'https://api.example.com/pixel',
+        transport: 'pixel',
+        retries: 0,
+      });
+
+      expect(response.ok).toBe(false);
+      expect(response.error?.message).toBe('Pixel load failed');
+
+      globalThis.Image = originalImage;
+    });
+
+    it('should handle pixel exception during send', async () => {
+      const originalImage = globalThis.Image;
+      globalThis.Image = class MockImage {
+        set src(_value: string) {
+          throw new Error('Image error');
+        }
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+      } as unknown as typeof Image;
+
+      const response = await sdk.transport.send({
+        url: 'https://api.example.com/pixel',
+        transport: 'pixel',
+        retries: 0,
+      });
+
+      expect(response.ok).toBe(false);
+      expect(response.error?.message).toBe('Image error');
+
+      globalThis.Image = originalImage;
+    });
+
+    it('should handle non-object data in pixel transport', async () => {
+      const originalImage = globalThis.Image;
+      globalThis.Image = class MockImage {
+        src = '';
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor() {
+          setTimeout(() => {
+            if (this.onload) {
+              this.onload();
+            }
+          }, 0);
+        }
+      } as unknown as typeof Image;
+
+      const response = await sdk.transport.send({
+        url: 'https://api.example.com/pixel',
+        transport: 'pixel',
+        data: 'not an object',
+        retries: 0,
+      });
+
+      expect(response.ok).toBe(true);
+
+      globalThis.Image = originalImage;
+    });
+
+    it('should handle XHR error', async () => {
+      class MockXHR {
+        open = vi.fn();
+        setRequestHeader = vi.fn();
+        send = vi.fn(() => {
+          setTimeout(() => {
+            if (this.onerror) {
+              this.onerror();
+            }
+          }, 0);
+        });
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        onabort: (() => void) | null = null;
+        status = 0;
+        responseText = '';
+      }
+
+      globalThis.XMLHttpRequest = MockXHR as unknown as typeof XMLHttpRequest;
+
+      const response = await sdk.transport.send({
+        url: 'https://api.example.com/events',
+        transport: 'xhr',
+        retries: 0,
+      });
+
+      expect(response.ok).toBe(false);
+      expect(response.error?.message).toBe('Network error');
+    });
+
+    it('should handle XHR abort', async () => {
+      class MockXHR {
+        open = vi.fn();
+        setRequestHeader = vi.fn();
+        send = vi.fn(() => {
+          setTimeout(() => {
+            if (this.onabort) {
+              this.onabort();
+            }
+          }, 0);
+        });
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        onabort: (() => void) | null = null;
+        status = 0;
+        responseText = '';
+      }
+
+      globalThis.XMLHttpRequest = MockXHR as unknown as typeof XMLHttpRequest;
+
+      const response = await sdk.transport.send({
+        url: 'https://api.example.com/events',
+        transport: 'xhr',
+        retries: 0,
+      });
+
+      expect(response.ok).toBe(false);
+      expect(response.error?.message).toBe('Request aborted');
+    });
+
+    it('should handle XHR exception during open/send', async () => {
+      class MockXHR {
+        open = vi.fn(() => {
+          throw new Error('XHR open error');
+        });
+        setRequestHeader = vi.fn();
+        send = vi.fn();
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        onabort: (() => void) | null = null;
+        status = 0;
+        responseText = '';
+      }
+
+      globalThis.XMLHttpRequest = MockXHR as unknown as typeof XMLHttpRequest;
+
+      const response = await sdk.transport.send({
+        url: 'https://api.example.com/events',
+        transport: 'xhr',
+        retries: 0,
+      });
+
+      expect(response.ok).toBe(false);
+      expect(response.error?.message).toBe('XHR open error');
     });
   });
 });
