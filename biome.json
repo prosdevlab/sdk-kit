@@ -29,8 +29,11 @@
     },
     {
       "includes": [
+        "packages/core/src/capabilities/config.ts",
+        "packages/core/src/sdk.ts",
         "packages/plugins/src/poll/poll.ts",
-        "packages/plugins/src/storage/storage.ts"
+        "packages/plugins/src/storage/storage.ts",
+        "packages/plugins/src/queue/queue.ts"
       ],
       "linter": {
         "rules": {

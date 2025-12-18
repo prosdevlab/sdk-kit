@@ -1,20 +1,41 @@
 /**
  * SDK Kit - Plugins
  * Essential plugins for SDK Kit
- * TODO: Implement plugins per specs/phase-2-plugins/ (future)
  */
 
-// Placeholder - plugins will be implemented in Phase 2
 export const PLUGINS_VERSION = '0.1.0';
 
-/**
- * Example usage (coming soon):
- *
- * ```typescript
- * import { SDK } from '@lytics/sdk-kit';
- * import { storagePlugin } from '@lytics/sdk-kit-plugins';
- *
- * const sdk = new SDK({ name: 'my-sdk' });
- * sdk.use(storagePlugin);
- * ```
- */
+export type {
+  ContextPlugin,
+  ContextPluginConfig,
+  DeviceContext,
+  EnvironmentContext,
+  PageContext,
+  ScreenContext,
+} from './context';
+// Context Plugin
+export { contextPlugin } from './context';
+export type { PollCondition, PollOptions, PollPlugin } from './poll';
+// Poll Plugin
+export { pollPlugin } from './poll';
+export type { QueueConfig, QueueItem, QueuePlugin, QueuePluginConfig } from './queue';
+// Queue Plugin
+export { queuePlugin } from './queue';
+export type {
+  StorageBackend,
+  StorageBackendOptions,
+  StorageBackendType,
+  StoragePlugin,
+  StoragePluginConfig,
+} from './storage';
+// Storage Plugin
+export { storagePlugin } from './storage';
+export type {
+  TransportConfig,
+  TransportMethod,
+  TransportPlugin,
+  TransportRequest,
+  TransportResponse,
+} from './transport';
+// Transport Plugin
+export { transportPlugin } from './transport';
