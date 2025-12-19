@@ -20,6 +20,8 @@
     "test:watch": "vitest",
     "test:unit": "vitest run packages/",
     "test:integration": "vitest run tests/integration/",
+    "test:e2e": "vitest run --config vitest.config.e2e.ts",
+    "test:e2e:ui": "vitest --config vitest.config.e2e.ts --browser.headless=false",
     "test:coverage": "vitest run --coverage",
     "clean": "turbo clean && rm -rf node_modules",
     "format": "turbo format",
@@ -36,12 +38,16 @@
     "@commitlint/cli": "^20.2.0",
     "@commitlint/config-conventional": "^20.2.0",
     "@tsconfig/node-lts": "^24.0.0",
-    "@vitest/coverage-v8": "^4.0.15",
+    "@vitest/browser": "^4.0.16",
+    "@vitest/browser-playwright": "^4.0.16",
+    "@vitest/coverage-v8": "^4.0.16",
     "husky": "^9.1.7",
     "jsdom": "^27.3.0",
+    "playwright": "^1.57.0",
     "turbo": "^2.6.3",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.15"
+    "vite": "^7.3.0",
+    "vitest": "^4.0.16"
   },
   "packageManager": "pnpm@9.15.4",
   "engines": {

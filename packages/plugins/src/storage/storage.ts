@@ -208,15 +208,62 @@ export const storagePlugin: PluginFunction = (plugin, instance, config) => {
   /**
    * Clear all values from storage
    *
-   * Note: This clears ALL values in the backend, not just namespaced ones.
-   * Use with caution!
+   * If a namespace is provided, only clears values with that namespace prefix.
+   * Otherwise, clears all values in the backend.
    */
   function clear(options?: StorageOptions): void {
     const backendType = options?.backend ?? getBackendType();
     const backend = getBackend(backendType);
+    const namespace = options?.namespace;
 
-    backend.clear();
-    plugin.emit('storage:clear', { backend: backendType });
+    // If no namespace specified, clear everything
+    if (!namespace) {
+      backend.clear();
+      plugin.emit('storage:clear', { backend: backendType });
+      return;
+    }
+
+    // Namespace-specific clearing: iterate through all keys and remove matching ones
+    if (backendType === 'localStorage' || backendType === 'sessionStorage') {
+      const storage = backendType === 'localStorage' ? localStorage : sessionStorage;
+      const prefix = `${namespace}:`;
+      const keysToRemove: string[] = [];
+
+      // Collect keys to remove
+      for (let i = 0; i < storage.length; i++) {
+        const key = storage.key(i);
+        if (key?.startsWith(prefix)) {
+          keysToRemove.push(key);
+        }
+      }
+
+      // Remove them
+      for (const key of keysToRemove) {
+        backend.remove(key);
+      }
+    } else if (backendType === 'cookie') {
+      // For cookies, parse document.cookie and remove matching keys
+      const prefix = `${namespace}:`;
+      const cookies = document.cookie.split(';');
+
+      for (const cookie of cookies) {
+        const trimmed = cookie.trim();
+        const eqIndex = trimmed.indexOf('=');
+        if (eqIndex === -1) continue;
+
+        const encodedKey = trimmed.substring(0, eqIndex);
+        const key = decodeURIComponent(encodedKey);
+
+        if (key.startsWith(prefix)) {
+          backend.remove(key);
+        }
+      }
+    } else {
+      // For memory backend, just clear everything (it's in-memory anyway)
+      backend.clear();
+    }
+
+    plugin.emit('storage:clear', { backend: backendType, namespace });
   }
 
   /**

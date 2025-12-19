@@ -1,6 +1,7 @@
 import { detectCookies, detectLocalStorage, detectSessionStorage } from '../util/detectStorage';
 
 export interface EnvironmentContext {
+  userAgent: string;
   timezoneOffset: number;
   language: string;
   cookieEnabled: boolean;
@@ -15,6 +16,7 @@ export interface EnvironmentContext {
 export function collectEnvironment(): EnvironmentContext {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') {
     return {
+      userAgent: 'unknown',
       timezoneOffset: 0,
       language: 'unknown',
       cookieEnabled: false,
@@ -25,6 +27,9 @@ export function collectEnvironment(): EnvironmentContext {
   }
 
   return {
+    // User agent string
+    userAgent: navigator.userAgent,
+
     // Simple timezone offset
     timezoneOffset: getTimezoneOffset(),
 

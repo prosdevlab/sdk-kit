@@ -15,6 +15,10 @@ out
 
 # Testing
 coverage
+test-results/
+tests/e2e/__screenshots__/
+**/__screenshots__/
+playwright/.cache/
 
 # Debug
 npm-debug.log*
