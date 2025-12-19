@@ -1,9 +1,13 @@
-import { resolve } from 'path';
+import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  optimizeDeps: {
+    exclude: ['playwright', 'playwright-core', '@playwright/test', 'fsevents'],
+  },
   test: {
     globals: true,
+    // Use jsdom for unit/integration tests
     environment: 'jsdom',
     include: ['packages/**/*.{test,spec}.ts', 'tests/integration/**/*.test.ts'],
     coverage: {

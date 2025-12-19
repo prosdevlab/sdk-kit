@@ -42,3 +42,29 @@ jobs:
         
       - name: Test
         run: pnpm test
+      
+      # E2E tests run only on main branch (after merge) using Vitest browser mode
+      - name: Cache Playwright browsers
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
+            
+      - name: Install Playwright browsers for Vitest
+        if: github.ref == 'refs/heads/main'
+        run: pnpm exec playwright install --with-deps chromium
+      
+      - name: Run E2E tests
+        if: github.ref == 'refs/heads/main'
+        run: pnpm test:e2e
+        
+      - name: Upload test screenshots
+        if: failure() && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-screenshots
+          path: tests/e2e/__screenshots__/
+          retention-days: 7

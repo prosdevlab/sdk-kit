@@ -10,6 +10,11 @@ export interface Context {
   device: DeviceContext;
   screen: ScreenContext;
   environment: EnvironmentContext;
+  capabilities: {
+    cookies: boolean;
+    localStorage: boolean;
+    sessionStorage: boolean;
+  };
   timestamp: number;
 }
 
@@ -89,6 +94,8 @@ export const contextPlugin: PluginFunction = (plugin, instance, config) => {
     const contextConfig = config.get('context') as ContextPluginConfig['context'];
     const storage = (instance as SDK & { storage?: StoragePlugin }).storage;
 
+    const env = collectEnvironment();
+
     const context: Context = {
       page: collectPage(
         {
@@ -101,7 +108,12 @@ export const contextPlugin: PluginFunction = (plugin, instance, config) => {
       ),
       device: collectDevice(),
       screen: collectScreen(),
-      environment: collectEnvironment(),
+      environment: env,
+      capabilities: {
+        cookies: env.cookieEnabled,
+        localStorage: env.hasLocalStorage,
+        sessionStorage: env.hasSessionStorage,
+      },
       timestamp: Date.now(),
     };
 
