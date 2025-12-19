@@ -21,13 +21,21 @@ Building a JavaScript SDK shouldn't mean starting from scratch every time. SDK K
 
 ## Project Status
 
-🎉 **Phase 1 Complete!** The core SDK framework is ready for use.
+🚀 **Phase 2 Complete!** Essential plugins ready for production use.
 
+**Core Framework:**
 - ✅ Core SDK with plugin system
 - ✅ 5 capabilities (Emitter, Config, Namespace, Expose, Requirer)
-- ✅ 205 tests with 98.97% coverage
+- ✅ 550+ tests with 98%+ coverage
 - ✅ Full TypeScript support
-- ✅ Example SDK with working plugins
+
+**Essential Plugins:**
+- ✅ Storage (localStorage/sessionStorage/cookies/memory)
+- ✅ Context (browser/device detection)
+- ✅ Poll (async resource polling)
+- ✅ Queue (batching & persistence)
+- ✅ Transport (fetch/beacon/pixel/XHR)
+- ✅ Consent (OneTrust/CookieBot)
 
 See [ROADMAP.md](./ROADMAP.md) for what's next.
 
@@ -37,12 +45,13 @@ See [ROADMAP.md](./ROADMAP.md) for what's next.
 sdk-kit/
 ├── packages/
 │   ├── core/              # @lytics/sdk-kit - Core SDK framework ✅
-│   ├── plugins/           # @lytics/sdk-kit-plugins - Essential plugins (Phase 2)
+│   ├── plugins/           # @lytics/sdk-kit-plugins - Essential plugins ✅
 │   └── testing/           # @lytics/sdk-kit-testing - Testing utilities ✅
 ├── examples/
 │   └── minimal-sdk/       # Working example SDK ✅
 ├── tests/
-│   └── integration/       # Integration tests ✅
+│   ├── integration/       # Integration tests ✅
+│   └── e2e/              # End-to-end tests ✅
 └── specs/                 # Feature specifications
 ```
 
