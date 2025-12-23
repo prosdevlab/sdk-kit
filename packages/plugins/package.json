@@ -2,7 +2,7 @@
   "name": "@lytics/sdk-kit-plugins",
   "version": "0.1.0",
   "description": "Essential plugins for SDK Kit: storage, consent, context, polling, queuing, and transport",
-  "private": true,
+  "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -42,6 +42,13 @@
       "require": "./dist/transport/index.js"
     }
   },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
@@ -62,10 +69,33 @@
     "queue",
     "transport",
     "gdpr",
-    "tracking"
+    "tracking",
+    "localstorage",
+    "cookies",
+    "onetrust",
+    "cookiebot"
   ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lytics/sdk-kit.git",
+    "directory": "packages/plugins"
+  },
+  "homepage": "https://github.com/lytics/sdk-kit#readme",
+  "bugs": {
+    "url": "https://github.com/lytics/sdk-kit/issues"
+  },
+  "author": "Lytics",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/",
+    "provenance": true
+  },
   "dependencies": {
     "@lytics/sdk-kit": "workspace:*"
+  },
+  "peerDependencies": {
+    "@lytics/sdk-kit": "^0.1.0"
   },
   "devDependencies": {
     "typescript": "^5.9.3"

@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "description": "Testing utilities and mocks for SDK Kit",
   "private": true,
+  "//": "NOTE: Keeping private until testing utilities are fully implemented. See src/index.ts TODO.",
+  "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -12,6 +14,13 @@
       "require": "./dist/index.js"
     }
   },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
@@ -26,10 +35,30 @@
     "sdk",
     "testing",
     "mocks",
-    "test-utils"
+    "test-utils",
+    "vitest",
+    "jest"
   ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lytics/sdk-kit.git",
+    "directory": "packages/testing"
+  },
+  "homepage": "https://github.com/lytics/sdk-kit#readme",
+  "bugs": {
+    "url": "https://github.com/lytics/sdk-kit/issues"
+  },
+  "author": "Lytics",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "dependencies": {
     "@lytics/sdk-kit": "workspace:*"
+  },
+  "peerDependencies": {
+    "@lytics/sdk-kit": "^0.1.0"
   },
   "devDependencies": {
     "typescript": "^5.9.3"

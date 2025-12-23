@@ -2,7 +2,6 @@
   "name": "@lytics/sdk-kit",
   "version": "0.1.0",
   "description": "Core SDK framework with functional plugin architecture",
-  "private": true,
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -12,6 +11,13 @@
       "import": "./dist/index.js"
     }
   },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
@@ -26,9 +32,38 @@
     "sdk",
     "typescript",
     "plugin",
-    "framework"
+    "framework",
+    "plugin-architecture",
+    "event-emitter",
+    "tree-shakeable",
+    "zero-dependencies",
+    "functional-programming"
   ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lytics/sdk-kit.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/lytics/sdk-kit#readme",
+  "bugs": {
+    "url": "https://github.com/lytics/sdk-kit/issues"
+  },
+  "author": "Lytics",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/",
+    "provenance": true
+  },
   "devDependencies": {
     "typescript": "^5.9.3"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
   }
 }

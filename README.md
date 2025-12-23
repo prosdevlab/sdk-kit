@@ -2,6 +2,9 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)](https://www.typescriptlang.org/)
+[![CI](https://github.com/lytics/sdk-kit/workflows/CI/badge.svg)](https://github.com/lytics/sdk-kit/actions/workflows/ci.yml)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![Code of Conduct](https://img.shields.io/badge/code%20of-conduct-ff69b4.svg)](CODE_OF_CONDUCT.md)
 
 **Modern TypeScript framework for building JavaScript SDKs**
 
@@ -271,6 +274,7 @@ We welcome contributions! Here's how to get involved:
 - **[Development Workflow](./WORKFLOW.md)** - How we plan, track, and implement features
 - **[Contributing Guide](./CONTRIBUTING.md)** - Code style, PR process, and guidelines
 - **[Plugin Development Guide](./docs/plugin-development-guide.md)** - Building plugins for SDK Kit
+- **[Code of Conduct](./CODE_OF_CONDUCT.md)** - Community guidelines and standards
 
 Our workflow follows a spec-driven approach where detailed specifications live in the `specs/` directory, and GitHub issues are used for tracking progress.
 
