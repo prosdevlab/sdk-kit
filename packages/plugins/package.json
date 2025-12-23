@@ -1,6 +1,6 @@
 {
   "name": "@lytics/sdk-kit-plugins",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Essential plugins for SDK Kit: storage, consent, context, polling, queuing, and transport",
   "type": "module",
   "main": "./dist/index.js",
@@ -94,7 +94,7 @@
     "@lytics/sdk-kit": "workspace:*"
   },
   "peerDependencies": {
-    "@lytics/sdk-kit": "^0.1.0"
+    "@lytics/sdk-kit": "^0.1.1"
   },
   "devDependencies": {
     "typescript": "^5.9.3"
