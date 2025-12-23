@@ -1,5 +1,9 @@
 # @lytics/sdk-kit
 
+[![npm version](https://img.shields.io/npm/v/@lytics/sdk-kit.svg)](https://www.npmjs.com/package/@lytics/sdk-kit)
+[![npm downloads](https://img.shields.io/npm/dm/@lytics/sdk-kit.svg)](https://www.npmjs.com/package/@lytics/sdk-kit)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
+
 A lightweight, extensible TypeScript framework for building JavaScript SDKs with a powerful functional plugin architecture.
 
 ## Features

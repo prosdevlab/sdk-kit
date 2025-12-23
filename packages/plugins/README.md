@@ -1,5 +1,9 @@
 # @lytics/sdk-kit-plugins
 
+[![npm version](https://img.shields.io/npm/v/@lytics/sdk-kit-plugins.svg)](https://www.npmjs.com/package/@lytics/sdk-kit-plugins)
+[![npm downloads](https://img.shields.io/npm/dm/@lytics/sdk-kit-plugins.svg)](https://www.npmjs.com/package/@lytics/sdk-kit-plugins)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
+
 Essential plugins for SDK Kit providing battle-tested functionality for modern web SDKs.
 
 ## Overview

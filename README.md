@@ -1,5 +1,7 @@
 # SDK Kit
 
+[![npm version](https://img.shields.io/npm/v/@lytics/sdk-kit.svg)](https://www.npmjs.com/package/@lytics/sdk-kit)
+[![npm downloads](https://img.shields.io/npm/dm/@lytics/sdk-kit.svg)](https://www.npmjs.com/package/@lytics/sdk-kit)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)](https://www.typescriptlang.org/)
 [![CI](https://github.com/lytics/sdk-kit/workflows/CI/badge.svg)](https://github.com/lytics/sdk-kit/actions/workflows/ci.yml)
@@ -60,12 +62,56 @@ sdk-kit/
 
 ## Getting Started
 
-### Prerequisites
+### Installation
 
+Install SDK Kit from npm:
+
+```bash
+npm install @lytics/sdk-kit
+# or
+yarn add @lytics/sdk-kit
+# or
+pnpm add @lytics/sdk-kit
+```
+
+Install with plugins:
+
+```bash
+npm install @lytics/sdk-kit @lytics/sdk-kit-plugins
+```
+
+### Quick Start
+
+```typescript
+import { SDK } from '@lytics/sdk-kit';
+import { storagePlugin } from '@lytics/sdk-kit-plugins/storage';
+
+const sdk = new SDK({
+  name: 'my-sdk',
+  version: '1.0.0'
+});
+
+sdk.use(storagePlugin);
+await sdk.init();
+
+// Use storage
+sdk.storage.set('key', 'value');
+```
+
+### Development Setup
+
+For contributing or building from source:
+
+### Development Setup
+
+**Prerequisites:**
+- [Node.js](https://nodejs.org/) (v22 LTS or higher)
+- [pnpm](https://pnpm.io/) (v9 or higher)
+**Prerequisites:**
 - [Node.js](https://nodejs.org/) (v22 LTS or higher)
 - [pnpm](https://pnpm.io/) (v9 or higher)
 
-### Installation
+**Clone and build:**
 
 ```bash
 # Clone the repository
@@ -79,7 +125,11 @@ pnpm install
 pnpm build
 ```
 
-### Quick Start
+```
+
+## Usage Examples
+
+### Basic SDK
 
 See the [minimal-sdk example](./examples/minimal-sdk) for a complete working SDK.
 
@@ -238,20 +288,24 @@ SDK Kit is designed with the following principles:
 
 ## Packages
 
-### [@lytics/sdk-kit](./packages/core) ✅
+### [@lytics/sdk-kit](https://www.npmjs.com/package/@lytics/sdk-kit)
 Core SDK framework with plugin system, event emitter, and configuration management.
 
-**Status:** Phase 1 complete - 192 unit tests, 98.97% coverage
+**Install:** `npm install @lytics/sdk-kit`  
+**Status:** ✅ Published - v0.1.0  
+**Coverage:** 98.97% (192 unit tests)
 
-### [@lytics/sdk-kit-plugins](./packages/plugins) 🚧
-Essential plugins for common SDK functionality (storage, events, conditions, tracking).
+### [@lytics/sdk-kit-plugins](https://www.npmjs.com/package/@lytics/sdk-kit-plugins)
+Essential plugins for common SDK functionality (storage, context, poll, queue, transport, consent).
 
-**Status:** Phase 2 - Coming soon
+**Install:** `npm install @lytics/sdk-kit-plugins`  
+**Status:** ✅ Published - v0.1.0  
+**Coverage:** 95%+ (350+ unit tests)
 
-### [@lytics/sdk-kit-testing](./packages/testing) ✅
+### @lytics/sdk-kit-testing
 Testing utilities and mocks for building robust tests.
 
-**Status:** Framework ready - Plugin-specific utilities in Phase 2
+**Status:** 🚧 In Development - Not yet published
 
 ## Examples
 
