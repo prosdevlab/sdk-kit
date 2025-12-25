@@ -1,5 +1,5 @@
 ---
-"@lytics/sdk-kit": patch
+"@lytics/sdk-kit-plugins": patch
 ---
 
 Fix ESM module resolution by using tsup bundler

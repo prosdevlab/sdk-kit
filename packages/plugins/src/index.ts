@@ -3,8 +3,6 @@
  * Essential plugins for SDK Kit
  */
 
-export const PLUGINS_VERSION = '0.1.0';
-
 export type {
   ConsentCategory,
   ConsentMetadata,
