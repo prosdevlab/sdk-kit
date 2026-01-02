@@ -514,13 +514,13 @@ export const myPlugin: PluginFunction = (plugin, instance, config) => {
 };
 ```
 
-See the [Plugin Development Guide](../../docs/plugin-development-guide.md) for more details.
+See the [Plugin Development Guide](../../packages/plugins/GUIDE.md) for more details.
 
 ## Next Steps
 
 - Check out the [Core Package README](../../packages/core/README.md) for full SDK API
 - See the [Plugins Package README](../../packages/plugins/README.md) for all essential plugins
-- Read the [Plugin Development Guide](../../docs/plugin-development-guide.md)
+- Read the [Plugin Development Guide](../../packages/plugins/GUIDE.md)
 - Build your own plugins following these patterns
 - Check the [specs](../../specs) for design documentation
 
