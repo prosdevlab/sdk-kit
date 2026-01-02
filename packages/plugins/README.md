@@ -397,6 +397,6 @@ See [CONTRIBUTING.md](../../CONTRIBUTING.md) for guidelines.
 ## Links
 
 - [SDK Kit Core](../core/README.md)
-- [Documentation](../../docs/)
+- [Plugin Development Guide](./GUIDE.md)
 - [Examples](../../examples/)
 - [Roadmap](../../ROADMAP.md)

@@ -1,3 +1,10 @@
+---
+title: Plugin Development Guide
+description: A comprehensive guide to building plugins for SDK Kit
+---
+
+import { Callout, Steps, Tabs } from 'nextra/components'
+
 # Plugin Development Guide
 
 A comprehensive guide to building plugins for SDK Kit.
@@ -92,6 +99,8 @@ Before writing code, answer these questions:
 
 ### Step 2: Create the File Structure
 
+<Tabs items={['Tier 1 Plugin', 'Tier 2 Plugin']}>
+  <Tabs.Tab>
 **Tier 1 Plugin (in monorepo):**
 
 ```
@@ -101,7 +110,8 @@ packages/plugins/src/my-plugin/
 ├── my-plugin.test.ts   # Unit tests
 └── README.md           # Documentation
 ```
-
+  </Tabs.Tab>
+  <Tabs.Tab>
 **Tier 2 Plugin (separate package):**
 
 ```
@@ -114,46 +124,66 @@ my-custom-plugin/
 ├── README.md
 └── tsconfig.json
 ```
+  </Tabs.Tab>
+</Tabs>
 
 ### Step 3: Implement the Plugin
 
-```typescript
-import type { PluginFunction } from '@lytics/sdk-kit';
+<Steps>
 
-export const myPlugin: PluginFunction = (plugin, instance, config) => {
-  // 1. Set namespace
-  plugin.ns('my.plugin');
-  
-  // 2. Set defaults
-  plugin.defaults({
-    my: {
-      plugin: {
-        enabled: true,
-        setting: 'default value',
-      }
-    }
-  });
-  
-  // 3. Expose public API
-  plugin.expose({
-    myPlugin: {
-      doSomething() {
-        const setting = config.get('my.plugin.setting');
-        plugin.emit('my-plugin:action', { setting });
-      }
-    }
-  });
-  
-  // 4. Listen to lifecycle
-  instance.on('sdk:ready', () => {
-    console.log('My plugin is ready!');
-  });
-  
-  instance.on('sdk:destroy', () => {
-    // Cleanup
-  });
-};
+### Set namespace
+
+Call `plugin.ns()` to establish your plugin's event and config namespace.
+
+```typescript
+plugin.ns('my.plugin');
 ```
+
+### Set defaults
+
+Define default configuration values using `plugin.defaults()`.
+
+```typescript
+plugin.defaults({
+  my: {
+    plugin: {
+      enabled: true,
+      setting: 'default value',
+    }
+  }
+});
+```
+
+### Expose public API
+
+Add methods to the SDK instance with `plugin.expose()`.
+
+```typescript
+plugin.expose({
+  myPlugin: {
+    doSomething() {
+      const setting = config.get('my.plugin.setting');
+      plugin.emit('my-plugin:action', { setting });
+    }
+  }
+});
+```
+
+### Listen to lifecycle
+
+Hook into SDK events like `sdk:ready` and `sdk:destroy`.
+
+```typescript
+instance.on('sdk:ready', () => {
+  console.log('My plugin is ready!');
+});
+
+instance.on('sdk:destroy', () => {
+  // Cleanup
+});
+```
+
+</Steps>
 
 ### Step 4: Define Types
 
@@ -299,12 +329,14 @@ export const storagePlugin: PluginFunction = (plugin, instance, config) => {
 };
 ```
 
+<Callout type="info">
 **Key Patterns:**
-- ✅ Backend abstraction via interface
-- ✅ Lazy initialization of backends
-- ✅ Graceful fallback to memory
-- ✅ Error handling at every step
-- ✅ Event emission for observability
+- Backend abstraction via interface
+- Lazy initialization of backends
+- Graceful fallback to memory
+- Error handling at every step
+- Event emission for observability
+</Callout>
 
 ### 2. Collector Plugins (Gather Data)
 
@@ -389,11 +421,13 @@ export const contextPlugin: PluginFunction = (plugin, instance, config) => {
 };
 ```
 
+<Callout type="info">
 **Key Patterns:**
-- ✅ Separate collectors for each data type
-- ✅ Caching to avoid redundant work
-- ✅ Manual refresh when needed
-- ✅ Graceful handling of missing APIs
+- Separate collectors for each data type
+- Caching to avoid redundant work
+- Manual refresh when needed
+- Graceful handling of missing APIs
+</Callout>
 
 ### 3. Utility Plugins (Single Purpose)
 
@@ -475,12 +509,14 @@ export const pollPlugin: PluginFunction = (plugin, instance, config) => {
 };
 ```
 
+<Callout type="info">
 **Key Patterns:**
-- ✅ Promise-based API
-- ✅ Immediate check (no delay)
-- ✅ Convenience methods
-- ✅ Lifecycle cleanup
-- ✅ Event emission
+- Promise-based API
+- Immediate check (no delay)
+- Convenience methods
+- Lifecycle cleanup
+- Event emission
+</Callout>
 
 ### 4. Orchestration Plugins (Coordinate Others)
 
@@ -607,12 +643,14 @@ export const queuePlugin: PluginFunction = (plugin, instance, config) => {
 };
 ```
 
+<Callout type="info">
 **Key Patterns:**
-- ✅ Depends on Storage plugin (optional)
-- ✅ Auto-flush based on size or time
-- ✅ Persistence across page reloads
-- ✅ Lifecycle integration
-- ✅ Multiple triggers (size, time, destroy, unload)
+- Depends on Storage plugin (optional)
+- Auto-flush based on size or time
+- Persistence across page reloads
+- Lifecycle integration
+- Multiple triggers (size, time, destroy, unload)
+</Callout>
 
 ---
 
@@ -884,13 +922,13 @@ sdk.myPlugin.doSomething();
 
 ## API
 
-### `doSomething()`
+### \`doSomething()\`
 
 Description of what this method does.
 
 **Parameters:**
-- `param1` (type) - Description
-- `param2` (type, optional) - Description
+- \`param1\` (type) - Description
+- \`param2\` (type, optional) - Description
 
 **Returns:** Type - Description
 
@@ -903,11 +941,11 @@ sdk.myPlugin.doSomething(param1, param2);
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `setting` | string | `'default'` | Description |
+| \`setting\` | string | \`'default'\` | Description |
 
 ## Events
 
-### `my-plugin:action`
+### \`my-plugin:action\`
 
 Emitted when... Description.
 
@@ -938,10 +976,10 @@ MIT
 ### Tier 1: Generic, Battle-Tested (Monorepo)
 
 **Characteristics:**
-- ✅ No company-specific logic
-- ✅ No hardcoded endpoints
-- ✅ Configurable for any use case
-- ✅ Lives in `@lytics/sdk-kit-plugins`
+- No company-specific logic
+- No hardcoded endpoints
+- Configurable for any use case
+- Lives in `@lytics/sdk-kit-plugins`
 
 **Examples:**
 - Storage (localStorage, cookies)
@@ -960,10 +998,10 @@ MIT
 ### Tier 2: Custom/Community (Separate Packages)
 
 **Characteristics:**
-- ❌ Company-specific logic
-- ❌ Hardcoded endpoints/formats
-- ❌ Specific to one product
-- ❌ Lives in separate npm package (e.g., `@company/sdk-kit-plugin-name`)
+- Company-specific logic
+- Hardcoded endpoints/formats
+- Specific to one product
+- Lives in separate npm package (e.g., `@company/sdk-kit-plugin-name`)
 
 **Examples:**
 - `@lytics/sdk-kit-plugin-lytics` - Lytics API integration
@@ -978,7 +1016,8 @@ MIT
 
 ### Example: Tier 1 vs Tier 2
 
-**Tier 1 (Generic):**
+<Tabs items={['Tier 1 (Generic)', 'Tier 2 (Company-Specific)']}>
+  <Tabs.Tab>
 ```typescript
 export const transportPlugin: PluginFunction = (plugin, instance, config) => {
   plugin.expose({
@@ -994,8 +1033,8 @@ export const transportPlugin: PluginFunction = (plugin, instance, config) => {
   });
 };
 ```
-
-**Tier 2 (Company-Specific):**
+  </Tabs.Tab>
+  <Tabs.Tab>
 ```typescript
 export const lyticsPlugin: PluginFunction = (plugin, instance, config) => {
   plugin.expose({
@@ -1015,6 +1054,8 @@ export const lyticsPlugin: PluginFunction = (plugin, instance, config) => {
   });
 };
 ```
+  </Tabs.Tab>
+</Tabs>
 
 ---
 
@@ -1032,12 +1073,12 @@ Before writing code:
 ### 2. Follow Functional Patterns
 
 ```typescript
-// ✅ Good: Pure function
+// Good: Pure function
 export const myPlugin: PluginFunction = (plugin, instance, config) => {
   // No state outside function
 };
 
-// ❌ Bad: Class with state
+// Bad: Class with state
 export class MyPlugin {
   private state = {};
   register(sdk: SDK) {
@@ -1049,21 +1090,21 @@ export class MyPlugin {
 ### 3. Handle Errors Gracefully
 
 ```typescript
-// ✅ Good: Catch and fallback
+// Good: Catch and fallback
 try {
   localStorage.setItem(key, value);
 } catch {
   this.fallback.set(key, value);
 }
 
-// ❌ Bad: Let errors propagate
+// Bad: Let errors propagate
 localStorage.setItem(key, value); // Throws in private mode!
 ```
 
 ### 4. Emit Events Liberally
 
 ```typescript
-// ✅ Good: Events for observability
+// Good: Events for observability
 plugin.emit('storage:set', { key, value });
 plugin.emit('storage:get', { key });
 plugin.emit('storage:expired', { key });
@@ -1103,11 +1144,11 @@ set<T>(key: string, value: T, options?: StorageOptions): void
 ### 7. Keep Plugins Focused
 
 ```typescript
-// ✅ Good: Single responsibility
+// Good: Single responsibility
 export const storagePlugin // Handles storage
 export const queuePlugin   // Handles queuing
 
-// ❌ Bad: Too many responsibilities
+// Bad: Too many responsibilities
 export const megaPlugin // Storage + Queue + Transport + Analytics
 ```
 
@@ -1315,20 +1356,36 @@ instance.on('sdk:destroy', () => {
 
 ## Next Steps
 
-1. **Review Examples** - Check out the 6 essential plugins in `packages/plugins/src/`
-2. **Start Small** - Build a simple utility plugin first
-3. **Follow Checklist** - Use the implementation checklist from architecture patterns doc
-4. **Ask Questions** - Open issues or discussions
-5. **Contribute** - Submit PRs for Tier 1 plugins
+<Steps>
+
+### Review Examples
+
+Check out the 6 essential plugins in the plugins package source.
+
+### Start Small
+
+Build a simple utility plugin first to get familiar with the patterns.
+
+### Follow Patterns
+
+Use the implementation patterns from this guide as templates.
+
+### Ask Questions
+
+Open issues or discussions on GitHub if you get stuck.
+
+### Contribute
+
+Submit PRs for Tier 1 plugins that could benefit the community.
+
+</Steps>
 
 ## Resources
 
-- [Core SDK Documentation](../packages/core/README.md)
-- [Essential Plugins](../packages/plugins/README.md)
-- [Plugin Architecture Patterns](../notes/plugin-architecture-patterns.md)
-- [Example SDK](../examples/minimal-sdk/README.md)
+- [Getting Started](/getting-started)
+- [Core Concepts](/core-concepts)
 
 ---
 
-*Last Updated: December 18, 2025*
+*Last Updated: January 1, 2026*
 

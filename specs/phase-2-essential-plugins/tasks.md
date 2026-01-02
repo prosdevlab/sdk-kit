@@ -321,7 +321,7 @@ export type * from './consent';
 **Can run in parallel:** Yes (with #8, #9)
 
 #### Files to Create
-- `docs/plugin-development-guide.md`
+- `packages/plugins/GUIDE.md`
 
 #### Acceptance Criteria
 - [ ] Explain plugin architecture
