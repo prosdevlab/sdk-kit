@@ -20,13 +20,21 @@ export class FetchTransport implements Transport {
     const timeout = setTimeout(() => controller.abort(), request.timeout || 5000);
 
     try {
+      // Determine content type and body serialization
+      const contentType = request.contentType || 'application/json';
+      const body = request.data
+        ? contentType === 'text/plain'
+          ? String(request.data)
+          : JSON.stringify(request.data)
+        : undefined;
+
       const response = await fetch(request.url, {
         method: request.method || 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': contentType,
           ...request.headers,
         },
-        body: request.data ? JSON.stringify(request.data) : undefined,
+        body,
         signal: controller.signal,
       });
 
