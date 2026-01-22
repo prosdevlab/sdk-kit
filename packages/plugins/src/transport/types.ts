@@ -9,6 +9,7 @@ export interface TransportRequest {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   data?: unknown;
   headers?: Record<string, string>;
+  contentType?: 'application/json' | 'text/plain';
   transport?: TransportMethod;
   timeout?: number;
   retries?: number;

@@ -106,6 +106,57 @@ describe('Transport Plugin', () => {
       );
     });
 
+    it('should send plain text when contentType is text/plain', async () => {
+      const mockResponse = {
+        ok: true,
+        status: 200,
+        text: vi.fn().mockResolvedValue('{"success":true}'),
+      };
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
+
+      await sdk.transport.send({
+        url: 'https://api.example.com/segment/scan',
+        method: 'POST',
+        data: 'FILTER * FROM content',
+        contentType: 'text/plain',
+      });
+
+      expect(fetch).toHaveBeenCalledWith(
+        'https://api.example.com/segment/scan',
+        expect.objectContaining({
+          method: 'POST',
+          headers: expect.objectContaining({
+            'Content-Type': 'text/plain',
+          }),
+          body: 'FILTER * FROM content', // Raw string, not JSON
+        })
+      );
+    });
+
+    it('should default to application/json when contentType not specified', async () => {
+      const mockResponse = {
+        ok: true,
+        status: 200,
+        text: vi.fn().mockResolvedValue('{"success":true}'),
+      };
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
+
+      await sdk.transport.send({
+        url: 'https://api.example.com/events',
+        data: { event: 'test' },
+      });
+
+      expect(fetch).toHaveBeenCalledWith(
+        'https://api.example.com/events',
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            'Content-Type': 'application/json',
+          }),
+          body: JSON.stringify({ event: 'test' }),
+        })
+      );
+    });
+
     it('should handle timeout', async () => {
       globalThis.fetch = vi.fn().mockImplementation(
         () =>
