@@ -1,5 +1,16 @@
 # @lytics/sdk-kit-plugins
 
+## 0.1.3
+
+### Patch Changes
+
+- 510ab21: Add support for plain text content type in transport plugin
+
+  - Add optional `contentType` field to `TransportRequest` interface
+  - Support `contentType: 'text/plain'` to send raw text bodies without JSON serialization
+  - Default to `'application/json'` for backward compatibility
+  - Add tests for plain text requests
+
 ## 0.1.2
 
 ### Patch Changes
