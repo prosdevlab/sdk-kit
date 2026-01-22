@@ -1,6 +1,6 @@
 {
   "name": "@lytics/sdk-kit-plugins",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Essential plugins for SDK Kit: storage, consent, context, polling, queuing, and transport",
   "type": "module",
   "main": "./dist/index.js",
