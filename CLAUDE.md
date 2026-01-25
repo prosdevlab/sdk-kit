@@ -31,15 +31,30 @@ function myPlugin(
 
 ## Current Phase
 
-**Phase 1: Foundation** (Core SDK)
+**Phase 1: Foundation** (Core SDK) - ✅ **COMPLETE**
 - [x] Monorepo setup (pnpm + Turborepo)
 - [x] Spec-driven workflow established
 - [x] Build pipeline validated
-- [ ] Core SDK implementation (9 tasks in progress)
-- [ ] Unit tests (>80% coverage)
-- [ ] Example SDK
+- [x] Core SDK implementation
+- [x] Unit tests (98.97% coverage - exceeded 80% target)
+- [x] Example SDK
 
-See `specs/phase-1-core-sdk/tasks.md` for detailed task breakdown.
+**Phase 2: Essential Plugins** - ✅ **COMPLETE**
+- [x] Storage plugin (localStorage, sessionStorage, cookies)
+- [x] Consent plugin (GDPR/CCPA helpers)
+- [x] Context plugin (page/device info capture)
+- [x] Poll plugin (wait for conditions)
+- [x] Queue plugin (event batching)
+- [x] Transport plugin (HTTP abstraction)
+
+**Phase 3: Plugin Extensibility** - 📋 **NEXT**
+- [ ] Plugin-to-plugin capabilities via `hold()`
+- [ ] Dependency checking via `hasCapability()`
+- [ ] Logging plugin as reference implementation
+- [ ] Load order validation
+- [ ] Target: >90% test coverage
+
+See `specs/phase-3-plugin-extensibility/spec.md` for details.
 
 ## Project Structure
 
@@ -94,13 +109,33 @@ Ship only what's needed, learned from JSTag3.
 - A/B testing
 - Content recommendations
 
+## AI Agent System
+
+SDK Kit uses a **universal agent architecture** for AI-assisted development.
+
+**Agents** (`.claude/agents/`) - 6 reusable process definitions:
+- **spec-implementer** - Implements features from any phase specification
+- **regression-guardian** - Ensures no breaking changes to public APIs
+- **dependency-validator** - Validates plugin dependencies and load order
+- **type-reviewer** - Deep TypeScript review for complex type systems
+- **integration-validator** - Tests cross-component integration scenarios
+- **orchestrator** - Coordinates multi-package changes
+
+**Skills** (`.claude/skills/`) - Phase-specific knowledge modules:
+- **Phase patterns**: Phase 1 (core SDK), Phase 2 (essential plugins), Phase 3 (plugin extensibility)
+- **Universal patterns**: Monorepo structure, testing strategies, TypeScript strict mode
+
+**Philosophy**: Agents = process definitions (how to do work), Skills = knowledge modules (what to build). This mirrors SDK Kit's functional plugin architecture.
+
+See `.claude/README.md` for complete documentation and usage examples.
+
 ## Development Workflow
 
 We follow a **spec-driven approach**:
 1. **Specs** in `specs/` define features (vision, implementation, tasks)
 2. **GitHub issues** track progress (linked to specs)
 3. **Milestones** group issues by phase
-4. **Implementation** follows specs exactly
+4. **Implementation** follows specs exactly (with AI agent assistance)
 
 See `WORKFLOW.md` for detailed process.
 
