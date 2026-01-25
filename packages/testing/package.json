@@ -1,6 +1,6 @@
 {
   "name": "@lytics/sdk-kit-testing",
-  "version": "0.1.1",
+  "version": "1.0.0",
   "description": "Testing utilities and mocks for SDK Kit",
   "private": true,
   "//": "NOTE: Keeping private until testing utilities are fully implemented. See src/index.ts TODO.",
@@ -58,7 +58,7 @@
     "@lytics/sdk-kit": "workspace:*"
   },
   "peerDependencies": {
-    "@lytics/sdk-kit": "^0.1.1"
+    "@lytics/sdk-kit": "^0.2.0"
   },
   "devDependencies": {
     "typescript": "^5.9.3"
