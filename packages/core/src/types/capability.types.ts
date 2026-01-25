@@ -162,3 +162,88 @@ export interface Requirer {
    */
   mustEnable(): void;
 }
+
+/**
+ * Capability for plugins to extend other plugins.
+ *
+ * Allows plugins to register methods that other plugins can use, creating a
+ * plugin-to-plugin API separate from the user-facing API exposed via expose().
+ *
+ * This enables patterns like:
+ * - Cross-cutting utilities (logging, metrics, debugging)
+ * - Middleware patterns (consent gating, rate limiting)
+ * - Validation utilities (schema validation, type checking)
+ *
+ * @example
+ * ```typescript
+ * // Logging plugin provides capability
+ * function loggingPlugin(plugin, instance, config) {
+ *   plugin.ns('logging');
+ *
+ *   plugin.hold({
+ *     log(level: string, message: string, data?: any) {
+ *       console.log(`[${this.namespace}] ${message}`, data);
+ *     }
+ *   });
+ * }
+ *
+ * // Storage plugin uses capability
+ * function storagePlugin(plugin, instance, config) {
+ *   plugin.ns('storage');
+ *
+ *   if (!plugin.hasCapability('log')) {
+ *     console.warn('Logging not available');
+ *   }
+ *
+ *   plugin.log?.('info', 'Storage initialized');
+ * }
+ * ```
+ */
+export interface Extensible {
+  /**
+   * Register capabilities that other plugins can use.
+   *
+   * Methods are added to Plugin.prototype, making them available to all
+   * plugin instances as if they were built-in capabilities.
+   *
+   * Held methods are bound to the calling plugin's context, so `this.namespace`
+   * refers to the plugin that calls the method, not the plugin that registered it.
+   *
+   * **Load Order**: Plugins must call hold() before other plugins can use the capability.
+   * Provider plugins should load before consumer plugins.
+   *
+   * @param methods - Object containing methods to register
+   *
+   * @example
+   * ```typescript
+   * plugin.hold({
+   *   log(level: string, message: string, data?: any) {
+   *     const namespace = this.namespace || 'sdk';
+   *     console.log(`[${namespace}] ${message}`, data);
+   *   }
+   * });
+   * ```
+   */
+  hold(methods: Record<string, Function>): void;
+
+  /**
+   * Check if a capability has been registered.
+   *
+   * Use this to validate dependencies before calling held methods.
+   * Enables graceful degradation when optional capabilities are missing.
+   *
+   * @param name - Capability name to check
+   * @returns True if capability has been registered
+   *
+   * @example
+   * ```typescript
+   * if (!plugin.hasCapability('log')) {
+   *   console.warn('[storage] Logging not available - logs disabled');
+   * }
+   *
+   * // Safe to use with optional chaining
+   * plugin.log?.('info', 'Operation completed');
+   * ```
+   */
+  hasCapability(name: string): boolean;
+}

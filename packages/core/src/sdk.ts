@@ -122,6 +122,17 @@ export class SDK {
           this.configInstance.markRequired(namespace.name);
         }
       },
+
+      // Extensible capability (stub - will be implemented in Task 3.2)
+      hold: () => {
+        // TODO: Implement capability registry in Task 3.2
+        throw new Error('hold() not yet implemented');
+      },
+
+      hasCapability: () => {
+        // TODO: Implement capability checking in Task 3.2
+        return false;
+      },
     };
 
     // Execute plugin function with capability injection
