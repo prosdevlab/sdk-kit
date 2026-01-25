@@ -8,7 +8,14 @@
 
 import type { Config } from '../capabilities/config';
 import type { SDK } from '../sdk';
-import type { Defaulter, Emitter, Exposer, Namespaced, Requirer } from './capability.types';
+import type {
+  Defaulter,
+  Emitter,
+  Exposer,
+  Extensible,
+  Namespaced,
+  Requirer,
+} from './capability.types';
 
 /**
  * Plugin interface combining all capabilities.
@@ -17,8 +24,11 @@ import type { Defaulter, Emitter, Exposer, Namespaced, Requirer } from './capabi
  * all plugin capabilities through capability injection.
  *
  * This follows the JSTag3 pattern of intersection types for capabilities.
+ *
+ * @since 1.0.0 - Base capabilities (Namespaced, Emitter, Defaulter, Exposer, Requirer)
+ * @since 2.0.0 - Added Extensible for plugin-to-plugin capabilities
  */
-export interface Plugin extends Namespaced, Emitter, Defaulter, Exposer, Requirer {}
+export interface Plugin extends Namespaced, Emitter, Defaulter, Exposer, Requirer, Extensible {}
 
 /**
  * Plugin function signature.

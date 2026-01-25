@@ -11,6 +11,7 @@ export type {
   Defaulter,
   Emitter,
   Exposer,
+  Extensible,
   Namespaced,
   Requirer,
 } from './capability.types';
