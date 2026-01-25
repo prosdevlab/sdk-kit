@@ -16,6 +16,7 @@ export type {
   Defaulter,
   Emitter,
   Exposer,
+  Extensible,
   Namespaced,
   Plugin,
   PluginFunction,
