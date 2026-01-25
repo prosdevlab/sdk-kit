@@ -1,7 +1,7 @@
 {
   "name": "@lytics/sdk-kit-plugins",
   "version": "0.1.3",
-  "description": "Essential plugins for SDK Kit: storage, consent, context, polling, queuing, and transport",
+  "description": "Essential plugins for SDK Kit: storage, consent, context, logging, polling, queuing, and transport",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -25,6 +25,11 @@
       "types": "./dist/context/index.d.ts",
       "import": "./dist/context/index.js",
       "require": "./dist/context/index.js"
+    },
+    "./logging": {
+      "types": "./dist/logging/index.d.ts",
+      "import": "./dist/logging/index.js",
+      "require": "./dist/logging/index.js"
     },
     "./poll": {
       "types": "./dist/poll/index.d.ts",
@@ -65,6 +70,8 @@
     "storage",
     "consent",
     "context",
+    "logging",
+    "pino",
     "polling",
     "queue",
     "transport",
@@ -91,7 +98,9 @@
     "registry": "https://registry.npmjs.org/"
   },
   "dependencies": {
-    "@lytics/sdk-kit": "workspace:*"
+    "@lytics/sdk-kit": "workspace:*",
+    "pino": "^10.3.0",
+    "pino-pretty": "^13.1.3"
   },
   "peerDependencies": {
     "@lytics/sdk-kit": "^0.1.1"
