@@ -1,5 +1,7 @@
 import { SDK } from '@lytics/sdk-kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LogEntry } from '../logging/logging';
+import { loggingPlugin } from '../logging/logging';
 import queuePlugin, { type QueuePlugin } from './queue';
 
 interface SDKWithQueue extends SDK {
@@ -649,6 +651,243 @@ describe('Queue Plugin', () => {
           retries: 0,
         })
       );
+    });
+  });
+
+  describe('Logging Integration', () => {
+    interface SDKWithLogging extends SDK {
+      logging: {
+        onLog: (handler: (entry: LogEntry) => void) => void;
+      };
+      queue: QueuePlugin;
+    }
+
+    beforeEach(() => {
+      // Use real timers for logging tests to avoid timeouts
+      vi.useRealTimers();
+    });
+
+    it('should log enqueue operations when logging plugin is loaded', async () => {
+      const testSdk = new SDK({
+        logging: { level: 'debug' },
+        queue: { maxSize: 10 },
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(queuePlugin);
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      await testSdk.init();
+
+      testSdk.queue.add({ event: 'click' });
+
+      // Give event handlers time to process
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      const addLog = logs.find(
+        (l) => l.namespace === 'queue' && l.message === 'Item added to queue'
+      );
+      expect(addLog).toBeDefined();
+      expect(addLog?.level).toBe('debug');
+      expect(addLog?.data).toMatchObject({
+        queueSize: 1,
+      });
+
+      testSdk.destroy();
+    });
+
+    it('should log FIFO eviction when queue is full', async () => {
+      const testSdk = new SDK({
+        logging: { level: 'warn' },
+        queue: { maxQueueSize: 2, maxSize: 100 }, // Small queue, high flush threshold
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(queuePlugin);
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      await testSdk.init();
+
+      // Fill queue past limit
+      testSdk.queue.add({ event: 'click' });
+      testSdk.queue.add({ event: 'pageview' });
+      testSdk.queue.add({ event: 'submit' }); // This should trigger eviction
+
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      const evictionLog = logs.find(
+        (l) => l.namespace === 'queue' && l.message === 'Queue full, evicting oldest item'
+      );
+      expect(evictionLog).toBeDefined();
+      expect(evictionLog?.level).toBe('warn');
+      expect(evictionLog?.data).toMatchObject({
+        maxSize: 2,
+      });
+
+      testSdk.destroy();
+    });
+
+    it('should log manual flush', async () => {
+      const testSdk = new SDK({
+        logging: { level: 'debug' }, // Use debug to capture all logs including completion
+        queue: { flushInterval: null }, // Disable auto-flush
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(queuePlugin);
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      await testSdk.init();
+
+      testSdk.queue.add({ event: 'click' });
+      testSdk.queue.add({ event: 'pageview' });
+      testSdk.queue.flush();
+
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      // Should log flush with manual trigger
+      const flushLog = logs.find((l) => l.namespace === 'queue' && l.message === 'Flushing queue');
+      expect(flushLog).toBeDefined();
+      expect(flushLog?.level).toBe('info');
+      expect(flushLog?.data).toMatchObject({
+        trigger: 'manual',
+        count: 2,
+      });
+
+      // Should log completion
+      const completeLog = logs.find(
+        (l) => l.namespace === 'queue' && l.message === 'Queue flushed'
+      );
+      expect(completeLog).toBeDefined();
+      expect(completeLog?.level).toBe('debug');
+      expect(completeLog?.data).toMatchObject({
+        count: 2,
+      });
+      expect(completeLog?.data).toHaveProperty('duration');
+
+      testSdk.destroy();
+    });
+
+    it('should log auto-flush by size', async () => {
+      const testSdk = new SDK({
+        logging: { level: 'debug' },
+        queue: { maxSize: 2, flushInterval: null },
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(queuePlugin);
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      await testSdk.init();
+
+      testSdk.queue.add({ event: 'click' });
+      testSdk.queue.add({ event: 'pageview' }); // This should trigger auto-flush
+
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      const flushLog = logs.find((l) => l.namespace === 'queue' && l.message === 'Flushing queue');
+      expect(flushLog).toBeDefined();
+      expect(flushLog?.level).toBe('debug');
+      expect(flushLog?.data).toMatchObject({
+        trigger: 'size',
+        count: 2,
+        threshold: 2,
+      });
+
+      testSdk.destroy();
+    });
+
+    it('should log auto-flush by interval', async () => {
+      const testSdk = new SDK({
+        logging: { level: 'debug' },
+        queue: { maxSize: 100, flushInterval: 100 }, // 100ms interval
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(queuePlugin);
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      await testSdk.init();
+
+      testSdk.queue.add({ event: 'click' });
+
+      // Wait for interval flush
+      await new Promise((resolve) => setTimeout(resolve, 150));
+
+      const flushLog = logs.find((l) => l.namespace === 'queue' && l.message === 'Flushing queue');
+      expect(flushLog).toBeDefined();
+      expect(flushLog?.level).toBe('debug');
+      expect(flushLog?.data).toMatchObject({
+        trigger: 'interval',
+        count: 1,
+      });
+
+      testSdk.destroy();
+    });
+
+    it('should never log queue item data', async () => {
+      const testSdk = new SDK({
+        logging: { level: 'debug' },
+        queue: { maxSize: 2 },
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(queuePlugin);
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      await testSdk.init();
+
+      // Add items with sensitive data
+      testSdk.queue.add({ password: 'secret123', token: 'bearer-token' });
+      testSdk.queue.add({ creditCard: '4111111111111111' }); // Should trigger flush
+
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      // Verify logs don't contain sensitive data
+      const allLogsStr = JSON.stringify(logs);
+      expect(allLogsStr).not.toContain('secret123');
+      expect(allLogsStr).not.toContain('bearer-token');
+      expect(allLogsStr).not.toContain('4111111111111111');
+      expect(allLogsStr).not.toContain('password');
+      expect(allLogsStr).not.toContain('creditCard');
+
+      // But should contain metadata
+      expect(allLogsStr).toContain('queue');
+      expect(allLogsStr).toContain('queueSize');
+
+      testSdk.destroy();
+    });
+
+    it('should work without logging plugin (graceful degradation)', async () => {
+      const testSdk = new SDK({
+        queue: { maxSize: 2 },
+      }) as SDKWithQueue;
+
+      testSdk.use(queuePlugin); // No logging plugin
+
+      await testSdk.init();
+
+      // Should not throw errors
+      expect(() => {
+        testSdk.queue.add({ event: 'click' });
+        testSdk.queue.add({ event: 'pageview' }); // Triggers flush
+        testSdk.queue.flush();
+        testSdk.queue.clear();
+      }).not.toThrow();
+
+      testSdk.destroy();
     });
   });
 });

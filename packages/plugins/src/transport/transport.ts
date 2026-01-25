@@ -86,7 +86,8 @@ function selectTransport(request: TransportRequest, state: TransportState): Tran
 async function sendWithRetry(
   request: TransportRequest,
   transport: Transport,
-  state: TransportState
+  state: TransportState,
+  logFn?: (level: 'warn' | 'error', message: string, data?: unknown) => void
 ): Promise<TransportResponse> {
   const maxRetries = request.retries ?? state.config.defaultRetries;
   let lastError: Error | undefined;
@@ -113,11 +114,24 @@ async function sendWithRetry(
     // Wait before retry (exponential backoff)
     if (attempt < maxRetries) {
       const delay = Math.min(1000 * 2 ** attempt, 10000); // Max 10s
+
+      logFn?.('warn', 'Retrying request', {
+        attempt: attempt + 1,
+        maxRetries,
+        delay,
+        url: request.url,
+      });
+
       await new Promise((resolve) => setTimeout(resolve, delay));
     }
   }
 
   // All retries failed
+  logFn?.('error', 'Max retries exceeded', {
+    attempts: maxRetries + 1,
+    url: request.url,
+  });
+
   return {
     ok: false,
     status: 0,
@@ -184,12 +198,21 @@ const transportPlugin: PluginFunction = (plugin, instance: SDK, config: Config) 
        * Send HTTP request
        */
       async send(request: TransportRequest): Promise<TransportResponse> {
+        const startTime = Date.now();
+
         // Apply defaults
         const fullRequest: TransportRequest = {
           timeout: state.config.defaultTimeout,
           retries: state.config.defaultRetries,
           ...request,
         };
+
+        // Log request start (never log body or auth headers for privacy)
+        plugin.log?.('debug', 'Sending request', {
+          method: fullRequest.method || 'POST',
+          url: fullRequest.url,
+          transport: fullRequest.transport || state.config.defaultTransport,
+        });
 
         // Emit event
         plugin.emit('transport:send', fullRequest);
@@ -205,22 +228,44 @@ const transportPlugin: PluginFunction = (plugin, instance: SDK, config: Config) 
           const transport = selectTransport(processedRequest, state);
 
           // Send with retry
-          const response = await sendWithRetry(processedRequest, transport, state);
+          const response = await sendWithRetry(processedRequest, transport, state, plugin.log);
+
+          // Calculate duration
+          const duration = Date.now() - startTime;
 
           // afterSend hook
           if (state.config.afterSend) {
             await state.config.afterSend(response);
           }
 
-          // Emit events
+          // Emit events and log results
           if (response.ok) {
+            plugin.log?.('debug', 'Request completed', {
+              statusCode: response.status,
+              duration,
+            });
             plugin.emit('transport:success', response);
           } else {
+            plugin.log?.('error', 'Request failed', {
+              method: fullRequest.method || 'POST',
+              url: fullRequest.url,
+              error: response.error ? response.error.message : 'Unknown error',
+              duration,
+            });
             plugin.emit('transport:error', response.error || new Error('Request failed'));
           }
 
           return response;
         } catch (error) {
+          const duration = Date.now() - startTime;
+
+          plugin.log?.('error', 'Request failed', {
+            method: fullRequest.method || 'POST',
+            url: fullRequest.url,
+            error: error instanceof Error ? error.message : 'Unknown error',
+            duration,
+          });
+
           const errorResponse: TransportResponse = {
             ok: false,
             status: 0,

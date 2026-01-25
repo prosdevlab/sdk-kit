@@ -286,6 +286,77 @@ sdk.storage.set('key', 'value2', { namespace: 'app2' });
 - Keys are prefixed with the namespace: `namespace:key`
 - Empty namespace (default) means no prefix
 
+## Logging
+
+The storage plugin integrates with the logging plugin for operational visibility.
+
+### Setup
+
+Load the logging plugin **before** the storage plugin:
+
+```typescript
+import { SDK } from '@lytics/sdk-kit';
+import { loggingPlugin, storagePlugin } from '@lytics/sdk-kit-plugins';
+
+const sdk = new SDK({
+  logging: { level: 'debug' }
+});
+
+sdk.use(loggingPlugin).use(storagePlugin);
+await sdk.init();
+```
+
+### What Gets Logged
+
+| Operation | Level | Data Logged |
+|-----------|-------|-------------|
+| `set()` | debug | key, backend, ttl |
+| `get()` hit | trace | key, backend |
+| `get()` miss | trace | key, backend |
+| `remove()` | debug | key, backend |
+| `clear()` | info | backend, namespace |
+| Backend init | debug | backend |
+| Backend fallback | warn | requested backend, fallback backend |
+| Parse error | warn | key, backend, error |
+
+### Privacy Guarantees
+
+**The storage plugin NEVER logs stored values** - only metadata like keys, backend types, and configuration.
+
+```typescript
+// Safe: Only logs key and metadata
+sdk.storage.set('credentials', { password: 'secret123' });
+// Logs: { key: 'credentials', backend: 'localStorage', ttl: null }
+
+// Safe: Only logs key
+sdk.storage.get('credentials');
+// Logs: { key: 'credentials', backend: 'localStorage' }
+```
+
+### Example: Log Aggregation
+
+```typescript
+sdk.logging.onLog((entry) => {
+  if (entry.namespace === 'storage') {
+    // Send storage operations to analytics
+    analytics.track('storage_operation', {
+      operation: entry.message,
+      backend: entry.data?.backend
+    });
+  }
+});
+```
+
+### Load Order
+
+The logging plugin is **optional**. If not loaded, all log calls are safely ignored:
+
+```typescript
+✅ sdk.use(loggingPlugin).use(storagePlugin); // Logging enabled
+✅ sdk.use(storagePlugin);                     // No logging (graceful)
+❌ sdk.use(storagePlugin).use(loggingPlugin); // No logs (load order)
+```
+
 ## Events
 
 The storage plugin emits events for all operations:
