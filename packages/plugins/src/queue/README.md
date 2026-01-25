@@ -115,6 +115,100 @@ sdk.queue.configure({
 });
 ```
 
+## Logging
+
+The queue plugin integrates with the logging plugin for operational visibility and debugging.
+
+### Setup
+
+Load the logging plugin **before** the queue plugin:
+
+```typescript
+import { SDK } from '@lytics/sdk-kit';
+import { loggingPlugin, queuePlugin } from '@lytics/sdk-kit-plugins';
+
+const sdk = new SDK({
+  logging: { level: 'debug' },
+  queue: { maxSize: 20 }
+});
+
+sdk.use(loggingPlugin).use(queuePlugin);
+await sdk.init();
+```
+
+### What Gets Logged
+
+| Event | Level | Data Logged |
+|-------|-------|-------------|
+| Item added | debug | queueSize |
+| FIFO eviction (queue full) | warn | maxSize |
+| Manual flush | info | trigger: 'manual', count |
+| Auto-flush (size) | debug | trigger: 'size', count, threshold |
+| Auto-flush (interval) | debug | trigger: 'interval', count |
+| Flush complete | debug | count, duration (ms) |
+| Flush error | error | error message, count |
+
+### Privacy Guarantees
+
+**The queue plugin NEVER logs queued item data** - only metadata like queue size, counts, and timing information.
+
+```typescript
+// Safe: Only logs queue size, not data
+sdk.queue.add({
+  password: 'secret123',
+  creditCard: '4111111111111111'
+});
+// Logs: { queueSize: 1 }
+
+// Safe: Only logs count and trigger
+sdk.queue.flush();
+// Logs: { trigger: 'manual', count: 1 }
+// Then: { count: 1, duration: 5 }
+
+// Never logs: password, creditCard, or any queued data
+```
+
+### Example: Queue Monitoring
+
+```typescript
+sdk.logging.onLog((entry) => {
+  if (entry.namespace === 'queue') {
+    if (entry.message === 'Queue full, evicting oldest item') {
+      // Alert on data loss
+      console.error('Queue overflow! Increase maxQueueSize');
+    }
+
+    if (entry.message === 'Queue flushed' && entry.data?.count > 0) {
+      // Track successful batches
+      analytics.track('batch_sent', { count: entry.data.count });
+    }
+  }
+});
+```
+
+### Example: Performance Tracking
+
+```typescript
+sdk.logging.onLog((entry) => {
+  if (entry.namespace === 'queue' && entry.message === 'Queue flushed') {
+    const { count, duration } = entry.data;
+    const itemsPerSec = (count / duration) * 1000;
+
+    console.log(`Flushed ${count} items in ${duration}ms (${itemsPerSec.toFixed(0)} items/sec)`);
+  }
+});
+```
+
+### Load Order
+
+The logging plugin is **optional**. If not loaded, all log calls are safely ignored:
+
+```typescript
+✅ sdk.use(loggingPlugin).use(queuePlugin); // Logging enabled
+✅ sdk.use(queuePlugin);                     // No logging (graceful)
+❌ sdk.use(queuePlugin).use(loggingPlugin); // No logs (load order)
+```
+
 ## Events
 
 ### `queue:add`

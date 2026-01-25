@@ -622,6 +622,96 @@ Configure transport plugin.
 
 ---
 
+## Logging
+
+The transport plugin integrates with the logging plugin for operational visibility and debugging.
+
+### Setup
+
+Load the logging plugin **before** the transport plugin:
+
+```typescript
+import { SDK } from '@lytics/sdk-kit';
+import { loggingPlugin, transportPlugin } from '@lytics/sdk-kit-plugins';
+
+const sdk = new SDK({
+  logging: { level: 'debug' }
+});
+
+sdk.use(loggingPlugin).use(transportPlugin);
+await sdk.init();
+```
+
+### What Gets Logged
+
+| Event | Level | Data Logged |
+|-------|-------|-------------|
+| Request start | debug | method, url, transport |
+| Request success | debug | statusCode, duration (ms) |
+| Request failure | error | method, url, error message, duration |
+| Retry attempt | warn | attempt, maxRetries, delay (ms), url |
+| Max retries exceeded | error | attempts, url |
+
+### Privacy Guarantees
+
+**The transport plugin NEVER logs request/response bodies or authentication headers** - only metadata like URLs, status codes, and timing information.
+
+```typescript
+// Safe: Only logs metadata
+await sdk.transport.send({
+  url: 'https://api.example.com/users',
+  method: 'POST',
+  data: { password: 'secret123' },
+  headers: { Authorization: 'Bearer token' }
+});
+
+// Logs on start:
+// { method: 'POST', url: 'https://api.example.com/users', transport: 'fetch' }
+
+// Logs on success:
+// { statusCode: 200, duration: 142 }
+
+// Never logs: password, token, request body, response body
+```
+
+### Example: Performance Monitoring
+
+```typescript
+sdk.logging.onLog((entry) => {
+  if (entry.namespace === 'transport') {
+    if (entry.message === 'Request completed' && entry.data?.duration > 1000) {
+      // Alert on slow requests
+      console.warn(`Slow request: ${entry.data.duration}ms`);
+    }
+  }
+});
+```
+
+### Example: Error Tracking
+
+```typescript
+sdk.logging.onLog((entry) => {
+  if (entry.namespace === 'transport' && entry.level === 'error') {
+    // Send errors to Sentry
+    Sentry.captureException(new Error(entry.message), {
+      extra: entry.data
+    });
+  }
+});
+```
+
+### Load Order
+
+The logging plugin is **optional**. If not loaded, all log calls are safely ignored:
+
+```typescript
+✅ sdk.use(loggingPlugin).use(transportPlugin); // Logging enabled
+✅ sdk.use(transportPlugin);                     // No logging (graceful)
+❌ sdk.use(transportPlugin).use(loggingPlugin); // No logs (load order)
+```
+
+---
+
 ## Events
 
 ### `transport:send`

@@ -108,6 +108,8 @@ export const storagePlugin: PluginFunction = (plugin, instance, config) => {
           backends[type] = new MemoryBackend();
           break;
       }
+
+      plugin.log?.('debug', 'Storage backend initialized', { backend: type });
     }
     return backends[type] as StorageBackend;
   }
@@ -146,6 +148,13 @@ export const storagePlugin: PluginFunction = (plugin, instance, config) => {
       stored.expires = Date.now() + ttl * 1000;
     }
 
+    // Log operation (never log the value itself for privacy)
+    plugin.log?.('debug', 'Setting value', {
+      key: namespacedKey,
+      backend: backendType,
+      ttl: ttl || null,
+    });
+
     // Serialize to JSON
     const serialized = JSON.stringify(stored);
 
@@ -168,6 +177,10 @@ export const storagePlugin: PluginFunction = (plugin, instance, config) => {
     const serialized = backend.get(namespacedKey);
 
     if (!serialized) {
+      plugin.log?.('trace', 'Cache miss', {
+        key: namespacedKey,
+        backend: backendType,
+      });
       return null;
     }
 
@@ -179,16 +192,29 @@ export const storagePlugin: PluginFunction = (plugin, instance, config) => {
       if (isExpired(stored)) {
         // Remove expired value
         backend.remove(namespacedKey);
+        plugin.log?.('trace', 'Cache miss (expired)', {
+          key: namespacedKey,
+          backend: backendType,
+        });
         plugin.emit('storage:expired', { key, backend: backendType });
         return null;
       }
 
+      plugin.log?.('trace', 'Cache hit', {
+        key: namespacedKey,
+        backend: backendType,
+      });
       plugin.emit('storage:get', { key, backend: backendType });
       return stored.value;
     } catch (error) {
       console.warn('Failed to parse stored value:', error);
       // Remove corrupted value
       backend.remove(namespacedKey);
+      plugin.log?.('warn', 'Failed to parse stored value', {
+        key: namespacedKey,
+        backend: backendType,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
       return null;
     }
   }
@@ -200,6 +226,11 @@ export const storagePlugin: PluginFunction = (plugin, instance, config) => {
     const backendType = options?.backend ?? getBackendType();
     const backend = getBackend(backendType);
     const namespacedKey = buildKey(key, options?.namespace);
+
+    plugin.log?.('debug', 'Removing value', {
+      key: namespacedKey,
+      backend: backendType,
+    });
 
     backend.remove(namespacedKey);
     plugin.emit('storage:remove', { key, backend: backendType });
@@ -215,6 +246,11 @@ export const storagePlugin: PluginFunction = (plugin, instance, config) => {
     const backendType = options?.backend ?? getBackendType();
     const backend = getBackend(backendType);
     const namespace = options?.namespace;
+
+    plugin.log?.('info', 'Clearing storage', {
+      backend: backendType,
+      namespace: namespace || null,
+    });
 
     // If no namespace specified, clear everything
     if (!namespace) {
@@ -293,6 +329,10 @@ export const storagePlugin: PluginFunction = (plugin, instance, config) => {
     const supported = backend.isSupported();
 
     if (!supported) {
+      plugin.log?.('warn', 'Storage backend unavailable, using fallback', {
+        requested: backendType,
+        fallback: 'memory',
+      });
       console.warn(
         `Storage backend '${backendType}' is not supported, falling back to memory storage`
       );

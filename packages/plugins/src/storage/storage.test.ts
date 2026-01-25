@@ -4,6 +4,8 @@
 
 import { SDK } from '@lytics/sdk-kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LogEntry } from '../logging/logging';
+import { loggingPlugin } from '../logging/logging';
 import type { StoragePluginConfig } from './storage';
 import { storagePlugin } from './storage';
 
@@ -182,7 +184,9 @@ describe('Storage Plugin', () => {
       // Should be in localStorage
       const raw = localStorage.getItem('key');
       expect(raw).toBeTruthy();
-      expect(JSON.parse(raw!).value).toBe('value');
+      if (raw) {
+        expect(JSON.parse(raw).value).toBe('value');
+      }
     });
 
     it('should use sessionStorage backend', () => {
@@ -191,7 +195,9 @@ describe('Storage Plugin', () => {
       // Should be in sessionStorage
       const raw = sessionStorage.getItem('key');
       expect(raw).toBeTruthy();
-      expect(JSON.parse(raw!).value).toBe('value');
+      if (raw) {
+        expect(JSON.parse(raw).value).toBe('value');
+      }
 
       // Should not be in localStorage
       expect(localStorage.getItem('key')).toBeNull();
@@ -447,6 +453,257 @@ describe('Storage Plugin', () => {
       // Should NOT have logged warning (localStorage is supported in jsdom)
       expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('Storage backend'));
 
+      warnSpy.mockRestore();
+      testSdk.destroy();
+    });
+  });
+
+  describe('Logging Integration', () => {
+    interface SDKWithLogging extends SDK {
+      logging: {
+        onLog: (handler: (entry: LogEntry) => void) => void;
+      };
+      storage: {
+        set<T>(key: string, value: T, options?: any): void;
+        get<T>(key: string, options?: any): T | null;
+        remove(key: string, options?: any): void;
+        clear(options?: any): void;
+      };
+    }
+
+    it('should log operations when logging plugin is loaded', async () => {
+      const testSdk = new SDK({
+        logging: { level: 'trace' },
+      }) as SDKWithLogging;
+
+      // Load logging plugin FIRST, then storage
+      testSdk.use(loggingPlugin);
+      testSdk.use(storagePlugin);
+      await testSdk.init();
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      // Test set() - should log at debug level
+      testSdk.storage.set('testKey', 'testValue');
+      const setLog = logs.find((l) => l.namespace === 'storage' && l.message === 'Setting value');
+      expect(setLog).toBeDefined();
+      expect(setLog?.level).toBe('debug');
+      expect(setLog?.data).toMatchObject({
+        key: 'testKey',
+        backend: 'localStorage',
+        ttl: null,
+      });
+
+      // Test get() hit - should log at trace level
+      logs.length = 0;
+      testSdk.storage.get('testKey');
+      const getLog = logs.find((l) => l.namespace === 'storage' && l.message === 'Cache hit');
+      expect(getLog).toBeDefined();
+      expect(getLog?.level).toBe('trace');
+      expect(getLog?.data).toMatchObject({
+        key: 'testKey',
+        backend: 'localStorage',
+      });
+
+      // Test get() miss - should log at trace level
+      logs.length = 0;
+      testSdk.storage.get('nonexistent');
+      const missLog = logs.find((l) => l.namespace === 'storage' && l.message === 'Cache miss');
+      expect(missLog).toBeDefined();
+      expect(missLog?.level).toBe('trace');
+
+      // Test remove() - should log at debug level
+      logs.length = 0;
+      testSdk.storage.remove('testKey');
+      const removeLog = logs.find(
+        (l) => l.namespace === 'storage' && l.message === 'Removing value'
+      );
+      expect(removeLog).toBeDefined();
+      expect(removeLog?.level).toBe('debug');
+
+      // Test clear() - should log at info level
+      logs.length = 0;
+      testSdk.storage.clear();
+      const clearLog = logs.find(
+        (l) => l.namespace === 'storage' && l.message === 'Clearing storage'
+      );
+      expect(clearLog).toBeDefined();
+      expect(clearLog?.level).toBe('info');
+      expect(clearLog?.data).toMatchObject({
+        backend: 'localStorage',
+        namespace: null,
+      });
+
+      testSdk.destroy();
+    });
+
+    it('should log backend initialization', async () => {
+      const testSdk = new SDK({
+        logging: { level: 'debug' },
+        storage: { backend: 'memory' }, // Use memory backend to ensure fresh initialization
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(storagePlugin);
+
+      // Set up log capture BEFORE init
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      await testSdk.init();
+
+      // Trigger backend initialization by using storage for the first time
+      testSdk.storage.set('key', 'value');
+
+      // Give event handlers time to process
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      const initLog = logs.find(
+        (l) => l.namespace === 'storage' && l.message === 'Storage backend initialized'
+      );
+      expect(initLog).toBeDefined();
+      expect(initLog?.data).toMatchObject({ backend: 'memory' });
+
+      testSdk.destroy();
+    });
+
+    it('should never log sensitive data (values)', async () => {
+      const testSdk = new SDK({
+        logging: { level: 'trace' },
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(storagePlugin);
+      await testSdk.init();
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      // Set sensitive data
+      const sensitiveData = {
+        password: 'secret123',
+        creditCard: '4111111111111111',
+        ssn: '123-45-6789',
+      };
+
+      testSdk.storage.set('credentials', sensitiveData);
+      testSdk.storage.get('credentials');
+
+      // Verify logs don't contain sensitive values
+      const allLogsStr = JSON.stringify(logs);
+      expect(allLogsStr).not.toContain('secret123');
+      expect(allLogsStr).not.toContain('4111111111111111');
+      expect(allLogsStr).not.toContain('123-45-6789');
+
+      // But should contain metadata
+      expect(allLogsStr).toContain('credentials');
+      expect(allLogsStr).toContain('localStorage');
+
+      testSdk.destroy();
+    });
+
+    it('should work without logging plugin (graceful degradation)', async () => {
+      const testSdk = new SDK() as SDKWithStorage;
+      testSdk.use(storagePlugin); // No logging plugin
+      await testSdk.init();
+
+      // Should not throw errors
+      expect(() => {
+        testSdk.storage.set('key', 'value');
+        testSdk.storage.get('key');
+        testSdk.storage.remove('key');
+        testSdk.storage.clear();
+      }).not.toThrow();
+
+      testSdk.destroy();
+    });
+
+    it('should log TTL in set() operations', async () => {
+      const testSdk = new SDK({
+        logging: { level: 'debug' },
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(storagePlugin);
+      await testSdk.init();
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      // Set value with TTL
+      testSdk.storage.set('expiring', 'value', { ttl: 3600 });
+
+      const setLog = logs.find((l) => l.namespace === 'storage' && l.message === 'Setting value');
+      expect(setLog?.data).toMatchObject({
+        key: 'expiring',
+        backend: 'localStorage',
+        ttl: 3600,
+      });
+
+      testSdk.destroy();
+    });
+
+    it('should log namespace in clear() operations', async () => {
+      const testSdk = new SDK({
+        logging: { level: 'info' },
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(storagePlugin);
+      await testSdk.init();
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      // Clear with namespace
+      testSdk.storage.clear({ namespace: 'myapp' });
+
+      const clearLog = logs.find(
+        (l) => l.namespace === 'storage' && l.message === 'Clearing storage'
+      );
+      expect(clearLog?.data).toMatchObject({
+        backend: 'localStorage',
+        namespace: 'myapp',
+      });
+
+      testSdk.destroy();
+    });
+
+    it('should log backend unavailability', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      // Mock localStorage to be unsupported
+      const originalSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = () => {
+        throw new Error('localStorage is disabled');
+      };
+
+      const testSdk = new SDK({
+        logging: { level: 'warn' },
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(storagePlugin);
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      await testSdk.init();
+
+      const fallbackLog = logs.find(
+        (l) =>
+          l.namespace === 'storage' && l.message === 'Storage backend unavailable, using fallback'
+      );
+      expect(fallbackLog).toBeDefined();
+      expect(fallbackLog?.level).toBe('warn');
+      expect(fallbackLog?.data).toMatchObject({
+        requested: 'localStorage',
+        fallback: 'memory',
+      });
+
+      // Restore
+      Storage.prototype.setItem = originalSetItem;
       warnSpy.mockRestore();
       testSdk.destroy();
     });

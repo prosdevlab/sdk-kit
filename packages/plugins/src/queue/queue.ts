@@ -1,4 +1,4 @@
-import type { Config, Plugin, PluginFunction, SDK } from '@lytics/sdk-kit';
+import type { Config, PluginFunction, SDK } from '@lytics/sdk-kit';
 
 /**
  * Queue item with metadata
@@ -196,7 +196,7 @@ const queuePlugin: PluginFunction = (plugin, instance, config): void => {
 
     state.flushTimer = setInterval(() => {
       if (state.items.length > 0 && !state.isFlushing) {
-        flush();
+        flush('interval');
       }
     }, state.config.flushInterval);
   }
@@ -225,8 +225,16 @@ const queuePlugin: PluginFunction = (plugin, instance, config): void => {
     // Push item first
     state.items.push(item);
 
+    // Log item addition (never log the data itself for privacy)
+    plugin.log?.('debug', 'Item added to queue', {
+      queueSize: state.items.length,
+    });
+
     // Check size limit (FIFO) - drop oldest if over limit
     if (state.items.length > state.config.maxQueueSize) {
+      plugin.log?.('warn', 'Queue full, evicting oldest item', {
+        maxSize: state.config.maxQueueSize,
+      });
       state.items.shift(); // Remove oldest
       plugin.emit('queue:error', new Error('Queue size limit reached, dropping oldest item'));
     }
@@ -244,7 +252,7 @@ const queuePlugin: PluginFunction = (plugin, instance, config): void => {
       state.config.maxSize > 0 &&
       state.items.length >= state.config.maxSize
     ) {
-      flush();
+      flush('size');
     }
 
     return item.id;
@@ -270,26 +278,48 @@ const queuePlugin: PluginFunction = (plugin, instance, config): void => {
   /**
    * Flush queue
    */
-  function flush(): void {
+  function flush(trigger: 'manual' | 'size' | 'interval' = 'manual'): void {
     if (state.items.length === 0 || state.isFlushing) return;
+
+    const startTime = Date.now();
+    const count = state.items.length;
+
+    // Log flush start with trigger info (never log item data for privacy)
+    const logData: Record<string, unknown> = { trigger, count };
+    if (trigger === 'size') {
+      logData.threshold = state.config.maxSize;
+    }
+
+    plugin.log?.(trigger === 'manual' ? 'info' : 'debug', 'Flushing queue', logData);
 
     state.isFlushing = true;
 
     const items = [...state.items];
     state.items = [];
 
-    // Emit flush event (consumers handle sending)
-    // Note: We don't catch errors here because event handlers are called
-    // via the emitter which already handles errors. If an error occurs,
-    // the emitter will log it but won't throw.
-    plugin.emit('queue:flush', { items });
+    try {
+      // Emit flush event (consumers handle sending)
+      // Note: We don't catch errors here because event handlers are called
+      // via the emitter which already handles errors. If an error occurs,
+      // the emitter will log it but won't throw.
+      plugin.emit('queue:flush', { items });
 
-    // Clear persisted queue after flush
-    if (state.config.persist) {
-      clearPersistedQueue();
+      // Clear persisted queue after flush
+      if (state.config.persist) {
+        clearPersistedQueue();
+      }
+
+      const duration = Date.now() - startTime;
+      plugin.log?.('debug', 'Queue flushed', { count, duration });
+    } catch (error) {
+      plugin.log?.('error', 'Flush failed', {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        count,
+      });
+      throw error;
+    } finally {
+      state.isFlushing = false;
     }
-
-    state.isFlushing = false;
   }
 
   /**
@@ -398,7 +428,7 @@ const queuePlugin: PluginFunction = (plugin, instance, config): void => {
         persistQueue();
       } else {
         // No persistence - flush is last chance to send
-        flush();
+        flush('manual');
       }
     }
   });

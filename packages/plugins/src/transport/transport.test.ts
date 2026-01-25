@@ -4,6 +4,8 @@
 
 import { SDK } from '@lytics/sdk-kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LogEntry } from '../logging/logging';
+import { loggingPlugin } from '../logging/logging';
 import transportPlugin from './transport';
 import type { TransportPlugin } from './types';
 
@@ -755,9 +757,6 @@ describe('Transport Plugin', () => {
         src = '';
         onload: (() => void) | null = null;
         onerror: (() => void) | null = null;
-        constructor() {
-          // Don't trigger any callbacks - let it timeout
-        }
       } as unknown as typeof Image;
 
       const response = await sdk.transport.send({
@@ -933,6 +932,256 @@ describe('Transport Plugin', () => {
 
       expect(response.ok).toBe(false);
       expect(response.error?.message).toBe('XHR open error');
+    });
+  });
+
+  describe('Logging Integration', () => {
+    interface SDKWithLogging extends SDK {
+      logging: {
+        onLog: (handler: (entry: LogEntry) => void) => void;
+      };
+      transport: TransportPlugin;
+    }
+
+    it('should log request lifecycle when logging plugin is loaded', async () => {
+      const mockResponse = {
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({ success: true }),
+        text: vi.fn().mockResolvedValue('{"success":true}'),
+      };
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
+
+      const testSdk = new SDK({
+        logging: { level: 'debug' },
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(transportPlugin);
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      await testSdk.init();
+
+      await testSdk.transport.send({
+        url: 'https://api.example.com/test',
+        data: { test: 'data' },
+      });
+
+      // Give event handlers time to process
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      // Should log request start
+      const startLog = logs.find(
+        (l) => l.namespace === 'transport' && l.message === 'Sending request'
+      );
+      expect(startLog).toBeDefined();
+      expect(startLog?.level).toBe('debug');
+      expect(startLog?.data).toMatchObject({
+        method: 'POST',
+        url: 'https://api.example.com/test',
+        transport: 'fetch',
+      });
+
+      // Should log request completion
+      const completeLog = logs.find(
+        (l) => l.namespace === 'transport' && l.message === 'Request completed'
+      );
+      expect(completeLog).toBeDefined();
+      expect(completeLog?.level).toBe('debug');
+      expect(completeLog?.data).toHaveProperty('statusCode', 200);
+      expect(completeLog?.data).toHaveProperty('duration');
+
+      testSdk.destroy();
+    });
+
+    it('should never log request/response bodies or auth headers', async () => {
+      const mockResponse = {
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({ sensitive: 'data' }),
+        text: vi.fn().mockResolvedValue('{"sensitive":"data"}'),
+      };
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
+
+      const testSdk = new SDK({
+        logging: { level: 'debug' },
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(transportPlugin);
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      await testSdk.init();
+
+      await testSdk.transport.send({
+        url: 'https://api.example.com/auth',
+        data: { password: 'secret123', token: 'bearer-token' },
+        headers: {
+          Authorization: 'Bearer secret-token',
+        },
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      // Verify logs don't contain sensitive data
+      const allLogsStr = JSON.stringify(logs);
+      expect(allLogsStr).not.toContain('secret123');
+      expect(allLogsStr).not.toContain('bearer-token');
+      expect(allLogsStr).not.toContain('secret-token');
+      expect(allLogsStr).not.toContain('password');
+      expect(allLogsStr).not.toContain('sensitive');
+
+      // But should contain metadata
+      expect(allLogsStr).toContain('https://api.example.com/auth');
+      expect(allLogsStr).toContain('transport');
+
+      testSdk.destroy();
+    });
+
+    it('should log request failures', async () => {
+      globalThis.fetch = vi.fn().mockRejectedValue(new Error('Network error'));
+
+      const testSdk = new SDK({
+        logging: { level: 'error' },
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(transportPlugin);
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      await testSdk.init();
+
+      await testSdk.transport.send({
+        url: 'https://api.example.com/test',
+        retries: 0,
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      const errorLog = logs.find(
+        (l) => l.namespace === 'transport' && l.message === 'Request failed'
+      );
+      expect(errorLog).toBeDefined();
+      expect(errorLog?.level).toBe('error');
+      expect(errorLog?.data).toMatchObject({
+        method: 'POST',
+        url: 'https://api.example.com/test',
+        error: 'Network error',
+      });
+      expect(errorLog?.data).toHaveProperty('duration');
+
+      testSdk.destroy();
+    });
+
+    it('should log retry attempts', async () => {
+      let attemptCount = 0;
+      globalThis.fetch = vi.fn().mockImplementation(() => {
+        attemptCount++;
+        if (attemptCount < 2) {
+          return Promise.reject(new Error('Network error'));
+        }
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: vi.fn().mockResolvedValue({}),
+          text: vi.fn().mockResolvedValue('{}'),
+        });
+      });
+
+      const testSdk = new SDK({
+        logging: { level: 'warn' },
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(transportPlugin);
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      await testSdk.init();
+
+      await testSdk.transport.send({
+        url: 'https://api.example.com/test',
+        retries: 2,
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      const retryLog = logs.find(
+        (l) => l.namespace === 'transport' && l.message === 'Retrying request'
+      );
+      expect(retryLog).toBeDefined();
+      expect(retryLog?.level).toBe('warn');
+      expect(retryLog?.data).toHaveProperty('attempt');
+      expect(retryLog?.data).toHaveProperty('maxRetries');
+      expect(retryLog?.data).toHaveProperty('delay');
+      expect(retryLog?.data).toHaveProperty('url');
+
+      testSdk.destroy();
+    });
+
+    it('should log max retries exceeded', async () => {
+      globalThis.fetch = vi.fn().mockRejectedValue(new Error('Network error'));
+
+      const testSdk = new SDK({
+        logging: { level: 'error' },
+      }) as SDKWithLogging;
+
+      testSdk.use(loggingPlugin);
+      testSdk.use(transportPlugin);
+
+      const logs: LogEntry[] = [];
+      testSdk.logging.onLog((entry) => logs.push(entry));
+
+      await testSdk.init();
+
+      await testSdk.transport.send({
+        url: 'https://api.example.com/test',
+        retries: 1,
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      const maxRetriesLog = logs.find(
+        (l) => l.namespace === 'transport' && l.message === 'Max retries exceeded'
+      );
+      expect(maxRetriesLog).toBeDefined();
+      expect(maxRetriesLog?.level).toBe('error');
+      expect(maxRetriesLog?.data).toMatchObject({
+        attempts: 2,
+        url: 'https://api.example.com/test',
+      });
+
+      testSdk.destroy();
+    });
+
+    it('should work without logging plugin (graceful degradation)', async () => {
+      const mockResponse = {
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({}),
+        text: vi.fn().mockResolvedValue('{}'),
+      };
+      globalThis.fetch = vi.fn().mockResolvedValue(mockResponse);
+
+      const testSdk = new SDK() as SDK & { transport: TransportPlugin };
+      testSdk.use(transportPlugin); // No logging plugin
+      await testSdk.init();
+
+      // Should not throw errors
+      await expect(
+        testSdk.transport.send({
+          url: 'https://api.example.com/test',
+        })
+      ).resolves.toBeDefined();
+
+      testSdk.destroy();
     });
   });
 });
