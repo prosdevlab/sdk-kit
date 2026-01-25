@@ -28,22 +28,26 @@ Composition        →     Agent coordination
 ```
 .claude/
 ├── README.md                           # This file
-├── agents/                             # 6 universal agents
+├── agents/                             # 8 universal agents
 │   ├── spec-implementer.md             # Implements features from specs
 │   ├── regression-guardian.md          # Ensures no breaking changes
 │   ├── dependency-validator.md         # Validates plugin dependencies
 │   ├── type-reviewer.md                # Deep TypeScript review
 │   ├── integration-validator.md        # Tests cross-component integration
-│   └── orchestrator.md                 # Coordinates multi-package changes
+│   ├── orchestrator.md                 # Coordinates multi-package changes
+│   ├── plugin-integrator.md            # Adds features to plugins (NEW)
+│   └── pre-commit-validator.md         # Pre-commit verification (NEW)
 └── skills/                             # Phase & domain knowledge
     ├── phase-1-core-sdk.md             # Core SDK patterns
     ├── phase-2-essential-plugins.md    # Plugin development patterns
     ├── phase-3-plugin-extensibility.md # Plugin-to-plugin capabilities
     ├── monorepo-patterns.md            # Workspace & build patterns
     ├── testing-patterns.md             # Testing strategies
-    └── typescript-strict.md            # TypeScript strict mode
+    ├── typescript-strict.md            # TypeScript strict mode
+    ├── plugin-logging-patterns.md      # Logging integration patterns (NEW)
+    └── incremental-verification.md     # Test-as-you-go workflow (NEW)
 
-2 directories, 13 files
+2 directories, 15 files
 ```
 
 ## Universal Agents
@@ -200,6 +204,63 @@ Agent:
 6. Creates changeset for release
 ```
 
+### 7. plugin-integrator
+
+**Purpose**: Adds features to existing plugins with incremental verification
+
+**Model**: Sonnet
+
+**Skills**: All plugin skills + `plugin-logging-patterns` + `incremental-verification`
+
+**When to use**:
+- Adding cross-cutting concerns (logging, metrics, validation)
+- Integrating new capabilities into existing plugins
+- Multi-plugin changes
+
+**Example**:
+```
+User: "Add retry metrics to transport plugin"
+
+Agent:
+1. **EnterPlanMode** (explores transport.ts retry logic)
+2. Plans metric points (preserving privacy)
+3. **ExitPlanMode** (gets user approval)
+4. Implements in transport.ts
+5. Runs `pnpm typecheck` → fixes immediately
+6. Adds tests
+7. Runs `pnpm test -- transport` → fixes immediately
+8. Updates README.md
+9. Runs full verification before commit
+10. Commits
+```
+
+### 8. pre-commit-validator
+
+**Purpose**: Runs comprehensive checks before git commit
+
+**Model**: Sonnet
+
+**Skills**: None (procedural validation)
+
+**When to use**:
+- After completing implementation
+- Before attempting git commit
+- To catch issues pre-commit hooks would catch
+
+**Example**:
+```
+User: "Validate before committing"
+
+Agent:
+✅ Type checking passed
+✅ Linting passed
+✅ Tests passed (219 total)
+✅ Privacy verification passed
+✅ Documentation updated
+
+Ready to commit!
+```
+
 ## Skills
 
 Skills are **knowledge modules** - they contain *what* to build and patterns to follow.
@@ -271,6 +332,27 @@ Skills are **knowledge modules** - they contain *what* to build and patterns to 
 - JSDoc requirements
 
 **Used by**: All agents
+
+#### plugin-logging-patterns
+
+**Content**: Privacy-safe logging integration best practices
+- Privacy rules (never log values/bodies/auth)
+- Standard logging points by plugin type
+- Log level guidelines
+- Testing patterns for privacy
+- Documentation templates
+
+**Used by**: plugin-integrator, spec-implementer (when adding logging)
+
+#### incremental-verification
+
+**Content**: Test-as-you-go development workflow
+- Test after each component, not at end
+- Verification commands by project structure
+- Benefits of immediate feedback
+- Common pitfalls to avoid
+
+**Used by**: plugin-integrator, spec-implementer (for multi-file changes)
 
 ## Usage Examples
 
@@ -373,6 +455,36 @@ Workflow:
    - @lytics/sdk-kit-testing: patch
 ```
 
+### Example 5: Add Logging to Plugins
+
+```
+User: "Add logging integration to storage, transport, and queue plugins"
+
+Workflow:
+1. plugin-integrator **enters plan mode automatically**:
+   - Reads existing plugin implementations
+   - Identifies logging points (set, get, send, flush)
+   - Documents privacy rules (never log values/bodies)
+   - Lists files to change and tests to add
+
+2. User approves plan
+
+3. Incremental implementation (storage first):
+   - Add plugin.log?() calls to storage.ts
+   - Run: pnpm typecheck → fix type issues immediately
+   - Add privacy tests to storage.test.ts
+   - Run: pnpm test -- storage → ✅ pass
+   - Update storage/README.md
+
+4. Repeat for transport and queue (test after each)
+
+5. Pre-commit validation:
+   - Runs: pnpm typecheck && pnpm lint && pnpm test
+   - ✅ All pass → commits
+
+Result: Zero failed commits, all issues caught early
+```
+
 ## Integration with Development Workflow
 
 This agent system integrates with SDK Kit's [spec-driven workflow](../WORKFLOW.md):
@@ -456,6 +568,13 @@ If a new specialized process is needed:
 4. **Update together**: When specs change, update corresponding skills
 
 ## Version History
+
+- **1.1.0** (2025-01-25) - Enhanced plugin development workflow
+  - Added `plugin-integrator` agent (plan mode + incremental verification)
+  - Added `pre-commit-validator` agent (catch issues before hooks)
+  - Added `plugin-logging-patterns` skill (privacy-safe logging)
+  - Added `incremental-verification` skill (test-as-you-go)
+  - 8 agents total, 8 skills total
 
 - **1.0.0** (2025-01-24) - Initial agent architecture
   - 6 universal agents
