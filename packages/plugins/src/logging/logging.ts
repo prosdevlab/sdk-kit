@@ -23,6 +23,18 @@ import pino from 'pino';
 export type LogLevel = 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
 
 /**
+ * Log levels in priority order
+ */
+const LOG_LEVELS: Record<LogLevel, number> = {
+  trace: 0,
+  debug: 10,
+  info: 20,
+  warn: 30,
+  error: 40,
+  fatal: 50,
+};
+
+/**
  * Logging plugin configuration
  */
 export interface LoggingPluginConfig {
@@ -124,15 +136,16 @@ function isBrowser(): boolean {
 /**
  * Create browser console logger fallback
  */
-function createBrowserLogger(): PinoLogger {
+function createBrowserLogger(bindings: Record<string, unknown> = {}): PinoLogger {
   const mockLogger = {
-    trace: console.debug.bind(console),
-    debug: console.debug.bind(console),
-    info: console.info.bind(console),
-    warn: console.warn.bind(console),
-    error: console.error.bind(console),
-    fatal: console.error.bind(console),
-    child: () => mockLogger,
+    trace: (data: unknown, msg: string) => console.debug(Object.assign({}, bindings, data), msg),
+    debug: (data: unknown, msg: string) => console.debug(Object.assign({}, bindings, data), msg),
+    info: (data: unknown, msg: string) => console.info(Object.assign({}, bindings, data), msg),
+    warn: (data: unknown, msg: string) => console.warn(Object.assign({}, bindings, data), msg),
+    error: (data: unknown, msg: string) => console.error(Object.assign({}, bindings, data), msg),
+    fatal: (data: unknown, msg: string) => console.error(Object.assign({}, bindings, data), msg),
+    child: (childBindings: Record<string, unknown>) =>
+      createBrowserLogger(Object.assign({}, bindings, childBindings)),
     level: 'info',
   } as unknown as PinoLogger;
 
@@ -272,6 +285,12 @@ export const loggingPlugin: PluginFunction = (plugin, instance, config) => {
         return;
       }
 
+      // Filter by log level
+      const minLevel = config.get<LogLevel>('logging.level') ?? 'info';
+      if (LOG_LEVELS[level] < LOG_LEVELS[minLevel]) {
+        return;
+      }
+
       // Get namespace from calling plugin
       const namespace = this.namespace || 'sdk';
 
@@ -340,7 +359,8 @@ export const loggingPlugin: PluginFunction = (plugin, instance, config) => {
   // Log initialization
   instance.on('sdk:ready', () => {
     if (enabled) {
-      logger.debug({ namespace: 'logging' }, `Logging initialized (level: ${level})`);
+      // Use plugin.log() to respect level filtering
+      plugin.log?.('debug', `Logging initialized (level: ${level})`);
     }
   });
 };
