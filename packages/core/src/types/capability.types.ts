@@ -174,7 +174,121 @@ export interface Requirer {
  * - Middleware patterns (consent gating, rate limiting)
  * - Validation utilities (schema validation, type checking)
  *
- * @example
+ * ## Type Safety with Module Augmentation
+ *
+ * For type-safe held capabilities, use TypeScript module augmentation to extend
+ * the Plugin interface with your custom methods:
+ *
+ * ```typescript
+ * // logging-plugin.ts
+ * import type { Plugin } from '@lytics/sdk-kit';
+ *
+ * // Extend the Plugin interface
+ * declare module '@lytics/sdk-kit' {
+ *   interface Plugin {
+ *     log?(level: 'debug' | 'info' | 'warn' | 'error', message: string, data?: any): void;
+ *   }
+ * }
+ *
+ * export const loggingPlugin: PluginFunction = (plugin, instance, config) => {
+ *   plugin.ns('logging');
+ *
+ *   plugin.hold({
+ *     log(level: 'debug' | 'info' | 'warn' | 'error', message: string, data?: any) {
+ *       const namespace = this.namespace || 'sdk';
+ *       console.log(`[${namespace}] [${level}] ${message}`, data);
+ *     }
+ *   });
+ * };
+ * ```
+ *
+ * After importing the logging plugin, TypeScript will provide autocomplete
+ * and type checking for plugin.log() calls in other plugins:
+ *
+ * ```typescript
+ * // storage-plugin.ts
+ * import '../logging-plugin'; // Triggers module augmentation
+ *
+ * export const storagePlugin: PluginFunction = (plugin, instance, config) => {
+ *   plugin.ns('storage');
+ *
+ *   // TypeScript knows about plugin.log() and its signature
+ *   plugin.log?.('info', 'Storage initialized');
+ *
+ *   plugin.expose({
+ *     storage: {
+ *       set(key: string, value: any) {
+ *         // Autocomplete shows valid log levels
+ *         plugin.log?.('debug', 'Storage set', { key });
+ *         localStorage.setItem(key, JSON.stringify(value));
+ *       }
+ *     }
+ *   });
+ * };
+ * ```
+ *
+ * ## Safe Patterns for Held Capabilities
+ *
+ * ### Pattern 1: Optional Dependencies (Graceful Degradation)
+ *
+ * ```typescript
+ * function storagePlugin(plugin, instance, config) {
+ *   plugin.ns('storage');
+ *
+ *   // Check capability and warn if missing
+ *   if (!plugin.hasCapability('log')) {
+ *     console.warn('[storage] Logging plugin not loaded - logs disabled');
+ *   }
+ *
+ *   // Use optional chaining for safe access
+ *   plugin.log?.('info', 'Storage initialized');
+ * }
+ * ```
+ *
+ * ### Pattern 2: Required Dependencies (Fail Fast)
+ *
+ * ```typescript
+ * function analyticsPlugin(plugin, instance, config) {
+ *   plugin.ns('analytics');
+ *
+ *   // Fail if required capability missing
+ *   if (!plugin.hasCapability('log')) {
+ *     throw new Error('Analytics plugin requires logging plugin to be loaded first');
+ *   }
+ *
+ *   // Safe to call without optional chaining
+ *   plugin.log('info', 'Analytics initialized');
+ * }
+ * ```
+ *
+ * ### Pattern 3: Conditional Features
+ *
+ * ```typescript
+ * function transportPlugin(plugin, instance, config) {
+ *   plugin.ns('transport');
+ *
+ *   const hasLogging = plugin.hasCapability('log');
+ *   const hasMetrics = plugin.hasCapability('recordMetric');
+ *
+ *   plugin.expose({
+ *     send(request: any) {
+ *       const startTime = Date.now();
+ *
+ *       fetch(request.url, request.options)
+ *         .then(response => {
+ *           if (hasLogging) {
+ *             plugin.log?.('info', 'Request completed', { url: request.url });
+ *           }
+ *           if (hasMetrics) {
+ *             plugin.recordMetric?.('http.duration', Date.now() - startTime);
+ *           }
+ *         });
+ *     }
+ *   });
+ * }
+ * ```
+ *
+ * @example Basic usage - Providing a capability
  * ```typescript
  * // Logging plugin provides capability
  * function loggingPlugin(plugin, instance, config) {
@@ -186,7 +300,10 @@ export interface Requirer {
  *     }
  *   });
  * }
+ * ```
  *
+ * @example Basic usage - Consuming a capability
+ * ```typescript
  * // Storage plugin uses capability
  * function storagePlugin(plugin, instance, config) {
  *   plugin.ns('storage');
@@ -212,14 +329,31 @@ export interface Extensible {
    * **Load Order**: Plugins must call hold() before other plugins can use the capability.
    * Provider plugins should load before consumer plugins.
    *
+   * **Type Safety**: Use TypeScript module augmentation to add type definitions for
+   * held capabilities. See the Extensible interface documentation for examples.
+   *
    * @param methods - Object containing methods to register
    *
-   * @example
+   * @example Providing a logging capability
    * ```typescript
    * plugin.hold({
    *   log(level: string, message: string, data?: any) {
    *     const namespace = this.namespace || 'sdk';
    *     console.log(`[${namespace}] ${message}`, data);
+   *   }
+   * });
+   * ```
+   *
+   * @example Providing multiple capabilities
+   * ```typescript
+   * plugin.hold({
+   *   log(level: string, message: string, data?: any) {
+   *     console.log(`[${this.namespace}] ${message}`, data);
+   *   },
+   *   debug(message: string, data?: any) {
+   *     if (config.get('debug.enabled')) {
+   *       console.debug(`[${this.namespace}] ${message}`, data);
+   *     }
    *   }
    * });
    * ```
@@ -232,10 +366,13 @@ export interface Extensible {
    * Use this to validate dependencies before calling held methods.
    * Enables graceful degradation when optional capabilities are missing.
    *
+   * **Best Practice**: Always check capabilities before using them, or use
+   * optional chaining (`plugin.log?.()`) for safe access.
+   *
    * @param name - Capability name to check
    * @returns True if capability has been registered
    *
-   * @example
+   * @example Checking optional dependency
    * ```typescript
    * if (!plugin.hasCapability('log')) {
    *   console.warn('[storage] Logging not available - logs disabled');
@@ -243,6 +380,32 @@ export interface Extensible {
    *
    * // Safe to use with optional chaining
    * plugin.log?.('info', 'Operation completed');
+   * ```
+   *
+   * @example Checking required dependency
+   * ```typescript
+   * if (!plugin.hasCapability('log')) {
+   *   throw new Error('This plugin requires logging plugin to be loaded first');
+   * }
+   *
+   * // Safe to call without optional chaining
+   * plugin.log('info', 'Operation completed');
+   * ```
+   *
+   * @example Conditional feature enablement
+   * ```typescript
+   * const hasLogging = plugin.hasCapability('log');
+   * const hasMetrics = plugin.hasCapability('recordMetric');
+   *
+   * function performOperation() {
+   *   if (hasLogging) {
+   *     plugin.log?.('info', 'Operation started');
+   *   }
+   *   // ... operation logic ...
+   *   if (hasMetrics) {
+   *     plugin.recordMetric?.('operations', 1);
+   *   }
+   * }
    * ```
    */
   hasCapability(name: string): boolean;
