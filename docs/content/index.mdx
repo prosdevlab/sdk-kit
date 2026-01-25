@@ -12,7 +12,7 @@ import { Callout, Steps, Cards } from 'nextra/components'
 SDK Kit provides a composable, plugin-based architecture for building type-safe, tree-shakeable JavaScript SDKs. Built with TypeScript and designed for modern development workflows, it offers the flexibility of a minimal core with the power of capability-based plugins. Whether you're shipping a client library for your API, building a browser SDK for your product, or learning how modern SDKs work—SDK Kit gives you the patterns to create something production-ready.
 
 <Callout type="info">
-  **Latest Release:** v0.1.0 — Core framework and 6 essential plugins ready for production use
+  **Latest Release:** v0.2.0 — Core framework, essential plugins, and plugin extensibility (hold/hasCapability)
 </Callout>
 
 ## Why SDK Kit?
@@ -76,13 +76,14 @@ export default mySDK
 ## Project Status
 
 <Callout type="success">
-  **Phase 2 Complete!** Essential plugins ready for production use.
+  **Phase 3 Complete!** Plugin extensibility with hold() and hasCapability() ready for production use.
 </Callout>
 
 **Core Framework:**
 - Core SDK with plugin system
-- 5 capabilities (Emitter, Config, Namespace, Expose, Requirer)
-- 550+ tests with 98%+ coverage
+- 6 capabilities (Emitter, Config, Namespace, Expose, Requirer, Extensible)
+- Plugin-to-plugin communication via hold()
+- 219 tests with >90% coverage
 - Full TypeScript support
 
 **Essential Plugins:**
@@ -92,12 +93,14 @@ export default mySDK
 - Queue (batching & persistence)
 - Transport (fetch/beacon/pixel/XHR)
 - Consent (OneTrust/CookieBot)
+- **Logging** (Pino with privacy-first design)
 
 ## Learn More
 
 - [Getting Started](/getting-started) - Build your first SDK
 - [Core Concepts](/core-concepts) - Understand the architecture
 - [Plugin Guide](/plugin-guide) - Create custom plugins
+- [Plugin Extensibility](/plugin-extensibility) - Plugin-to-plugin capabilities (Phase 3)
 
 <Callout type="default">
   **Experiment and Learn** — SDK Kit is open source and MIT licensed. Use it to ship production SDKs, prototype ideas, or learn how modern SDK architecture works. Built by Lytics, refined in production, shared with the community.
