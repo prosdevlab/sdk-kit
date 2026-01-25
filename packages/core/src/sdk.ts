@@ -108,8 +108,14 @@ export class SDK {
 
     // Compose Plugin object with all capabilities
     const plugin: Plugin = {
-      // Namespace capability
-      ns: namespace.ns.bind(namespace),
+      // Namespace property (updated when ns() is called)
+      namespace: undefined,
+
+      // Namespace capability (wrapped to update plugin.namespace)
+      ns: (ns: string) => {
+        namespace.ns(ns);
+        (plugin as any).namespace = namespace.name;
+      },
 
       // Config capabilities
       defaults: this.configInstance.defaults.bind(this.configInstance),
@@ -140,21 +146,21 @@ export class SDK {
             );
           }
 
-          // Bind method to plugin instance for namespace context
-          const bound = fn.bind(plugin);
-
-          // Add to registry
-          this.capabilities.set(name, bound);
-
-          // Add to Plugin prototype so all plugins can access it
-          (Plugin.prototype as any)[name] = bound;
+          // Store the unbound function so we can rebind it for each consumer
+          this.capabilities.set(name, fn);
         }
       },
 
       hasCapability: (name: string): boolean => {
         return this.capabilities.has(name);
       },
-    };
+    } as Plugin;
+
+    // Copy all registered capabilities to this plugin instance
+    // Rebind each capability so "this" refers to the consuming plugin
+    for (const [name, fn] of this.capabilities.entries()) {
+      (plugin as any)[name] = fn.bind(plugin);
+    }
 
     // Execute plugin function with capability injection
     pluginFn(plugin, this, this.configInstance);
