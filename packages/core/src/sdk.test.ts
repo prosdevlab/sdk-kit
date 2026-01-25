@@ -617,4 +617,412 @@ describe('SDK', () => {
       expect(capturedApiKey).toBe('abc123');
     });
   });
+
+  describe('Plugin Extensibility (Phase 3)', () => {
+    describe('hold()', () => {
+      it('should register capabilities on Plugin prototype', () => {
+        sdk.use((plugin) => {
+          plugin.ns('provider');
+          plugin.hold({
+            testCapability() {
+              return 'test-value';
+            },
+          });
+        });
+
+        sdk.use((plugin) => {
+          plugin.ns('consumer');
+          // @ts-expect-error - Dynamic capability, TypeScript doesn't know about it yet
+          expect(typeof plugin.testCapability).toBe('function');
+          // @ts-expect-error - Dynamic capability
+          expect(plugin.testCapability()).toBe('test-value');
+        });
+      });
+
+      it('should bind held methods to calling plugin instance', () => {
+        sdk.use((plugin) => {
+          plugin.ns('provider');
+          plugin.hold({
+            getNamespace() {
+              // @ts-expect-error - this.namespace exists at runtime
+              return this.namespace;
+            },
+          });
+        });
+
+        let capturedNamespace: string | undefined;
+
+        sdk.use((plugin) => {
+          plugin.ns('consumer');
+          // @ts-expect-error - Dynamic capability
+          capturedNamespace = plugin.getNamespace();
+        });
+
+        expect(capturedNamespace).toBe('consumer');
+      });
+
+      it('should warn when capability conflicts', () => {
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        sdk.use((plugin) => {
+          plugin.ns('first');
+          plugin.hold({
+            duplicate() {
+              return 'first';
+            },
+          });
+        });
+
+        sdk.use((plugin) => {
+          plugin.ns('second');
+          plugin.hold({
+            duplicate() {
+              return 'second';
+            },
+          });
+        });
+
+        expect(warnSpy).toHaveBeenCalledWith(
+          expect.stringContaining('Capability "duplicate" already registered')
+        );
+
+        warnSpy.mockRestore();
+      });
+
+      it('should allow multiple methods in one hold() call', () => {
+        sdk.use((plugin) => {
+          plugin.ns('provider');
+          plugin.hold({
+            method1() {
+              return 'value1';
+            },
+            method2() {
+              return 'value2';
+            },
+            method3() {
+              return 'value3';
+            },
+          });
+        });
+
+        sdk.use((plugin) => {
+          plugin.ns('consumer');
+          // @ts-expect-error - Dynamic capabilities
+          expect(plugin.method1()).toBe('value1');
+          // @ts-expect-error - Dynamic capabilities
+          expect(plugin.method2()).toBe('value2');
+          // @ts-expect-error - Dynamic capabilities
+          expect(plugin.method3()).toBe('value3');
+        });
+      });
+
+      it('should allow held methods to accept arguments', () => {
+        sdk.use((plugin) => {
+          plugin.ns('provider');
+          plugin.hold({
+            add(a: number, b: number) {
+              return a + b;
+            },
+            greet(name: string) {
+              return `Hello, ${name}!`;
+            },
+          });
+        });
+
+        sdk.use((plugin) => {
+          plugin.ns('consumer');
+          // @ts-expect-error - Dynamic capabilities
+          expect(plugin.add(2, 3)).toBe(5);
+          // @ts-expect-error - Dynamic capabilities
+          expect(plugin.greet('World')).toBe('Hello, World!');
+        });
+      });
+
+      it('should preserve namespace context across multiple calls', () => {
+        sdk.use((plugin) => {
+          plugin.ns('provider');
+          plugin.hold({
+            getInfo(prefix: string) {
+              // @ts-expect-error - this.namespace exists at runtime
+              return `${prefix}: ${this.namespace}`;
+            },
+          });
+        });
+
+        let info1: string | undefined;
+        let info2: string | undefined;
+
+        sdk.use((plugin) => {
+          plugin.ns('consumer1');
+          // @ts-expect-error - Dynamic capability
+          info1 = plugin.getInfo('Plugin');
+        });
+
+        sdk.use((plugin) => {
+          plugin.ns('consumer2');
+          // @ts-expect-error - Dynamic capability
+          info2 = plugin.getInfo('Plugin');
+        });
+
+        expect(info1).toBe('Plugin: consumer1');
+        expect(info2).toBe('Plugin: consumer2');
+      });
+    });
+
+    describe('hasCapability()', () => {
+      it('should return true for registered capabilities', () => {
+        sdk.use((plugin) => {
+          plugin.ns('provider');
+          plugin.hold({
+            exists() {
+              return true;
+            },
+          });
+        });
+
+        sdk.use((plugin) => {
+          plugin.ns('consumer');
+          expect(plugin.hasCapability('exists')).toBe(true);
+        });
+      });
+
+      it('should return false for unregistered capabilities', () => {
+        sdk.use((plugin) => {
+          plugin.ns('consumer');
+          expect(plugin.hasCapability('nonexistent')).toBe(false);
+        });
+      });
+
+      it('should work before and after capability registration', () => {
+        let beforeRegistration = false;
+        let afterRegistration = false;
+
+        sdk.use((plugin) => {
+          plugin.ns('early');
+          beforeRegistration = plugin.hasCapability('log');
+        });
+
+        sdk.use((plugin) => {
+          plugin.ns('provider');
+          plugin.hold({
+            log() {
+              return 'logged';
+            },
+          });
+        });
+
+        sdk.use((plugin) => {
+          plugin.ns('late');
+          afterRegistration = plugin.hasCapability('log');
+        });
+
+        expect(beforeRegistration).toBe(false);
+        expect(afterRegistration).toBe(true);
+      });
+
+      it('should detect multiple capabilities', () => {
+        sdk.use((plugin) => {
+          plugin.ns('provider');
+          plugin.hold({
+            capability1() {},
+            capability2() {},
+            capability3() {},
+          });
+        });
+
+        sdk.use((plugin) => {
+          plugin.ns('consumer');
+          expect(plugin.hasCapability('capability1')).toBe(true);
+          expect(plugin.hasCapability('capability2')).toBe(true);
+          expect(plugin.hasCapability('capability3')).toBe(true);
+          expect(plugin.hasCapability('capability4')).toBe(false);
+        });
+      });
+    });
+
+    describe('Load order', () => {
+      it('should require capability to be registered before use', () => {
+        let hasCapabilityEarly = false;
+        let hasCapabilityLate = false;
+
+        // Consumer loads first
+        sdk.use((plugin) => {
+          plugin.ns('consumer');
+          hasCapabilityEarly = plugin.hasCapability('log');
+          // @ts-expect-error - Dynamic capability
+          expect(typeof plugin.log).toBe('undefined');
+        });
+
+        // Provider loads after
+        sdk.use((plugin) => {
+          plugin.ns('provider');
+          plugin.hold({
+            log() {
+              return 'logged';
+            },
+          });
+        });
+
+        // Later consumer can use it
+        sdk.use((plugin) => {
+          plugin.ns('late-consumer');
+          hasCapabilityLate = plugin.hasCapability('log');
+          // @ts-expect-error - Dynamic capability
+          expect(plugin.log()).toBe('logged');
+        });
+
+        expect(hasCapabilityEarly).toBe(false);
+        expect(hasCapabilityLate).toBe(true);
+      });
+
+      it('should allow checking before use for graceful degradation', () => {
+        const operations: string[] = [];
+
+        sdk.use((plugin) => {
+          plugin.ns('consumer');
+
+          if (!plugin.hasCapability('log')) {
+            operations.push('no-logging');
+          } else {
+            operations.push('with-logging');
+          }
+        });
+
+        sdk.use((plugin) => {
+          plugin.ns('provider');
+          plugin.hold({
+            log() {
+              operations.push('logged');
+            },
+          });
+        });
+
+        sdk.use((plugin) => {
+          plugin.ns('late-consumer');
+
+          if (plugin.hasCapability('log')) {
+            // @ts-expect-error - Dynamic capability
+            plugin.log();
+          }
+        });
+
+        expect(operations).toEqual(['no-logging', 'logged']);
+      });
+    });
+
+    describe('Real-world scenarios', () => {
+      it('should support logging plugin pattern', () => {
+        const logs: string[] = [];
+
+        // Logging plugin provides capability
+        sdk.use((plugin) => {
+          plugin.ns('logging');
+          plugin.hold({
+            log(message: string) {
+              // @ts-expect-error - this.namespace exists at runtime
+              logs.push(`[${this.namespace}] ${message}`);
+            },
+          });
+        });
+
+        // Storage plugin uses logging
+        sdk.use((plugin) => {
+          plugin.ns('storage');
+          if (plugin.hasCapability('log')) {
+            // @ts-expect-error - Dynamic capability
+            plugin.log('Storage initialized');
+          }
+        });
+
+        // Transport plugin uses logging
+        sdk.use((plugin) => {
+          plugin.ns('transport');
+          if (plugin.hasCapability('log')) {
+            // @ts-expect-error - Dynamic capability
+            plugin.log('Transport initialized');
+          }
+        });
+
+        expect(logs).toEqual([
+          '[storage] Storage initialized',
+          '[transport] Transport initialized',
+        ]);
+      });
+
+      it('should support validation plugin pattern', () => {
+        // Validation plugin provides capability
+        sdk.use((plugin) => {
+          plugin.ns('validation');
+          plugin.hold({
+            validate(schema: Record<string, string>, data: any) {
+              const errors: string[] = [];
+              for (const [key, type] of Object.entries(schema)) {
+                if (typeof data[key] !== type) {
+                  errors.push(`${key}: expected ${type}, got ${typeof data[key]}`);
+                }
+              }
+              return { valid: errors.length === 0, errors };
+            },
+          });
+        });
+
+        let validationResult: any;
+
+        // Transport plugin uses validation
+        sdk.use((plugin) => {
+          plugin.ns('transport');
+          if (plugin.hasCapability('validate')) {
+            // @ts-expect-error - Dynamic capability
+            validationResult = plugin.validate(
+              { url: 'string', method: 'string' },
+              { url: 'https://api.example.com', method: 'POST' }
+            );
+          }
+        });
+
+        expect(validationResult).toEqual({ valid: true, errors: [] });
+      });
+
+      it('should support multiple plugins using same capability', () => {
+        const operations: string[] = [];
+
+        // Provider
+        sdk.use((plugin) => {
+          plugin.ns('provider');
+          plugin.hold({
+            track(event: string) {
+              operations.push(event);
+            },
+          });
+        });
+
+        // Consumer 1
+        sdk.use((plugin) => {
+          plugin.ns('plugin1');
+          // @ts-expect-error - Dynamic capability
+          plugin.track('plugin1-initialized');
+        });
+
+        // Consumer 2
+        sdk.use((plugin) => {
+          plugin.ns('plugin2');
+          // @ts-expect-error - Dynamic capability
+          plugin.track('plugin2-initialized');
+        });
+
+        // Consumer 3
+        sdk.use((plugin) => {
+          plugin.ns('plugin3');
+          // @ts-expect-error - Dynamic capability
+          plugin.track('plugin3-initialized');
+        });
+
+        expect(operations).toEqual([
+          'plugin1-initialized',
+          'plugin2-initialized',
+          'plugin3-initialized',
+        ]);
+      });
+    });
+  });
 });
