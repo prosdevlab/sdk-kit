@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Smart Test Hook
+# Runs only affected tests based on changes
+
+set -e
+
+# Color output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+echo -e "${BLUE}🧪 Smart Test${NC}"
+echo "━━━━━━━━━━━━━━━━━━━━━━"
+echo ""
+
+# Get changed files
+CHANGED_FILES=$(git diff --name-only HEAD 2>/dev/null || git diff --name-only 2>/dev/null || echo "")
+
+if [[ -z "$CHANGED_FILES" ]]; then
+  echo -e "${YELLOW}No changes detected, running all tests${NC}"
+  echo ""
+  pnpm test
+  exit 0
+fi
+
+# Detect affected packages
+AFFECTED_PACKAGES=()
+AFFECTED_COMPONENTS=()
+
+while IFS= read -r FILE; do
+  if [[ $FILE =~ packages/core/ ]]; then
+    if [[ ! " ${AFFECTED_PACKAGES[@]} " =~ " @lytics/sdk-kit " ]]; then
+      AFFECTED_PACKAGES+=("@lytics/sdk-kit")
+    fi
+  elif [[ $FILE =~ packages/plugins/src/([^/]+)/ ]]; then
+    COMPONENT="${BASH_REMATCH[1]}"
+    if [[ ! " ${AFFECTED_COMPONENTS[@]} " =~ " $COMPONENT " ]]; then
+      AFFECTED_COMPONENTS+=("$COMPONENT")
+    fi
+    if [[ ! " ${AFFECTED_PACKAGES[@]} " =~ " @lytics/sdk-kit-plugins " ]]; then
+      AFFECTED_PACKAGES+=("@lytics/sdk-kit-plugins")
+    fi
+  elif [[ $FILE =~ packages/testing/ ]]; then
+    if [[ ! " ${AFFECTED_PACKAGES[@]} " =~ " @lytics/sdk-kit-testing " ]]; then
+      AFFECTED_PACKAGES+=("@lytics/sdk-kit-testing")
+    fi
+  fi
+done <<< "$CHANGED_FILES"
+
+if [[ ${#AFFECTED_PACKAGES[@]} -eq 0 ]]; then
+  echo -e "${YELLOW}No package changes detected in:${NC}"
+  echo "$CHANGED_FILES" | sed 's/^/  - /'
+  echo ""
+  echo -e "${BLUE}Running all tests to be safe${NC}"
+  echo ""
+  pnpm test
+  exit 0
+fi
+
+echo -e "${BLUE}Affected packages:${NC}"
+for PKG in "${AFFECTED_PACKAGES[@]}"; do
+  echo "  - $PKG"
+done
+
+if [[ ${#AFFECTED_COMPONENTS[@]} -gt 0 ]]; then
+  echo ""
+  echo -e "${BLUE}Affected components:${NC}"
+  for COMP in "${AFFECTED_COMPONENTS[@]}"; do
+    echo "  - $COMP"
+  done
+fi
+
+echo ""
+echo "━━━━━━━━━━━━━━━━━━━━━━"
+echo ""
+
+# Run tests for each affected component
+if [[ ${#AFFECTED_COMPONENTS[@]} -gt 0 ]]; then
+  for COMPONENT in "${AFFECTED_COMPONENTS[@]}"; do
+    echo -e "${YELLOW}⏳ Testing $COMPONENT plugin...${NC}"
+    if pnpm test -- "$COMPONENT" 2>&1 | tee "/tmp/test-$COMPONENT.log"; then
+      TEST_COUNT=$(grep -o '[0-9]* passed' "/tmp/test-$COMPONENT.log" | head -1 || echo "tests passed")
+      echo -e "${GREEN}✅ $COMPONENT: $TEST_COUNT${NC}"
+    else
+      echo -e "${RED}❌ $COMPONENT tests failed${NC}"
+      cat "/tmp/test-$COMPONENT.log"
+      exit 1
+    fi
+    echo ""
+  done
+fi
+
+# If core or testing package affected, run their tests too
+for PKG in "${AFFECTED_PACKAGES[@]}"; do
+  if [[ "$PKG" == "@lytics/sdk-kit" ]] || [[ "$PKG" == "@lytics/sdk-kit-testing" ]]; then
+    echo -e "${YELLOW}⏳ Testing $PKG...${NC}"
+    if pnpm -F "$PKG" test 2>&1 | tee "/tmp/test-${PKG//\//-}.log"; then
+      TEST_COUNT=$(grep -o '[0-9]* passed' "/tmp/test-${PKG//\//-}.log" | head -1 || echo "tests passed")
+      echo -e "${GREEN}✅ $PKG: $TEST_COUNT${NC}"
+    else
+      echo -e "${RED}❌ $PKG tests failed${NC}"
+      cat "/tmp/test-${PKG//\//-}.log"
+      exit 1
+    fi
+    echo ""
+  fi
+done
+
+echo "━━━━━━━━━━━━━━━━━━━━━━"
+echo -e "${GREEN}✨ All affected tests passed!${NC}"
+
+# Offer to run full suite
+echo ""
+echo -e "${BLUE}Note:${NC} Only affected tests were run."
+echo "To run full test suite: pnpm test"
