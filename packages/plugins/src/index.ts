@@ -24,6 +24,9 @@ export type {
 } from './context';
 // Context Plugin
 export { contextPlugin } from './context';
+export type { LogEntry, LoggingPlugin, LoggingPluginConfig, LogLevel } from './logging';
+// Logging Plugin
+export { loggingPlugin } from './logging';
 export type { PollCondition, PollOptions, PollPlugin } from './poll';
 // Poll Plugin
 export { pollPlugin } from './poll';
