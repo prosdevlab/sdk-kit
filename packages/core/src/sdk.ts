@@ -52,6 +52,12 @@ export class SDK {
   private plugins: Map<string, { namespace: Namespace; plugin: Plugin }> = new Map();
 
   /**
+   * Registry of capabilities held by plugins
+   * @private
+   */
+  private capabilities: Map<string, Function> = new Map();
+
+  /**
    * Initialization state
    * @private
    */
@@ -123,15 +129,30 @@ export class SDK {
         }
       },
 
-      // Extensible capability (stub - will be implemented in Task 3.2)
-      hold: () => {
-        // TODO: Implement capability registry in Task 3.2
-        throw new Error('hold() not yet implemented');
+      // Extensible capability
+      hold: (methods: Record<string, Function>) => {
+        for (const [name, fn] of Object.entries(methods)) {
+          // Warn if capability already registered
+          if (this.capabilities.has(name)) {
+            console.warn(
+              `[sdk-kit] Capability "${name}" already registered. ` +
+                `Plugin "${namespace.name}" is overwriting it.`
+            );
+          }
+
+          // Bind method to plugin instance for namespace context
+          const bound = fn.bind(plugin);
+
+          // Add to registry
+          this.capabilities.set(name, bound);
+
+          // Add to Plugin prototype so all plugins can access it
+          (Plugin.prototype as any)[name] = bound;
+        }
       },
 
-      hasCapability: () => {
-        // TODO: Implement capability checking in Task 3.2
-        return false;
+      hasCapability: (name: string): boolean => {
+        return this.capabilities.has(name);
       },
     };
 
