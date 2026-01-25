@@ -567,6 +567,37 @@ If a new specialized process is needed:
 3. **Document patterns**: Skills should have clear code examples
 4. **Update together**: When specs change, update corresponding skills
 
+## Workflow Automation Hooks
+
+In addition to intelligent agents, SDK Kit provides **workflow automation hooks** for fast, deterministic checks during development.
+
+**Location**: `.claude/hooks/`
+
+**Available hooks**:
+- **quick-verify** - Fast typecheck + lint + component tests (5s vs 30s full suite)
+- **privacy-guard** - Blocks logging of sensitive data (value, password, token, etc.)
+- **coverage-check** - Enforces phase coverage requirements (80% Phase 1-2, 90% Phase 3+)
+- **smart-test** - Runs only tests affected by your changes
+
+**Usage**:
+```bash
+# During development
+./.claude/hooks/quick-verify   # After editing a component
+
+# Before commit
+./.claude/hooks/privacy-guard  # Check for privacy violations
+./.claude/hooks/smart-test     # Test affected code
+
+# Before PR
+./.claude/hooks/coverage-check # Verify coverage target
+```
+
+**Integration with agents**:
+- **pre-commit-validator** agent uses these hooks
+- **plugin-integrator** agent recommends using quick-verify incrementally
+
+See `.claude/hooks/README.md` for detailed documentation.
+
 ## Version History
 
 - **1.1.0** (2025-01-25) - Enhanced plugin development workflow
