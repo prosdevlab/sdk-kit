@@ -1,0 +1,25 @@
+{
+  "commands": {
+    "validate": {
+      "command": "pnpm typecheck",
+      "description": "Run TypeScript type checking"
+    },
+    "check": {
+      "command": "pnpm typecheck && pnpm lint",
+      "description": "Run all checks (typecheck + lint)"
+    },
+    "build-core": {
+      "command": "pnpm -F '@prosdevlab/sdk-kit' build",
+      "description": "Build core package only"
+    },
+    "test": {
+      "command": "pnpm test",
+      "description": "Run all tests"
+    },
+    "test-core": {
+      "command": "pnpm -F '@prosdevlab/sdk-kit' test",
+      "description": "Run core package tests only"
+    }
+  },
+  "hooks": {}
+}

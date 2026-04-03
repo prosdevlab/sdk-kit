@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Quick Verify Hook
+# Fast verification for current package - runs typecheck, lint, and relevant tests
+
+set -e
+
+# Color output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+echo -e "${BLUE}🔍 Quick Verify${NC}"
+echo "━━━━━━━━━━━━━━━━━━━━━━"
+echo ""
+
+# Detect which package(s) have changes
+CHANGED_FILES=$(git diff --name-only HEAD 2>/dev/null || echo "")
+PACKAGE=""
+COMPONENT=""
+
+if [[ -z "$CHANGED_FILES" ]]; then
+  # No git changes, check for uncommitted files
+  CHANGED_FILES=$(git diff --name-only 2>/dev/null || echo "")
+fi
+
+# Parse changed files to detect package and component
+for FILE in $CHANGED_FILES; do
+  if [[ $FILE =~ packages/core/src ]]; then
+    PACKAGE="@prosdevlab/sdk-kit"
+    COMPONENT="core"
+    break
+  elif [[ $FILE =~ packages/plugins/src/([^/]+)/ ]]; then
+    PACKAGE="@prosdevlab/sdk-kit-plugins"
+    COMPONENT="${BASH_REMATCH[1]}"
+    break
+  elif [[ $FILE =~ packages/testing/src ]]; then
+    PACKAGE="@prosdevlab/sdk-kit-testing"
+    COMPONENT="testing"
+    break
+  fi
+done
+
+# If no changes detected, ask user
+if [[ -z "$PACKAGE" ]]; then
+  echo -e "${YELLOW}No changes detected. Which package?${NC}"
+  echo "1) @prosdevlab/sdk-kit (core)"
+  echo "2) @prosdevlab/sdk-kit-plugins"
+  echo "3) @prosdevlab/sdk-kit-testing"
+  read -p "Choice (1-3): " choice
+
+  case $choice in
+    1) PACKAGE="@prosdevlab/sdk-kit"; COMPONENT="core" ;;
+    2) PACKAGE="@prosdevlab/sdk-kit-plugins"; read -p "Component name (storage/transport/queue/etc): " COMPONENT ;;
+    3) PACKAGE="@prosdevlab/sdk-kit-testing"; COMPONENT="testing" ;;
+    *) echo -e "${RED}Invalid choice${NC}"; exit 1 ;;
+  esac
+fi
+
+echo -e "${BLUE}Package:${NC} $PACKAGE"
+if [[ -n "$COMPONENT" && "$COMPONENT" != "core" && "$COMPONENT" != "testing" ]]; then
+  echo -e "${BLUE}Component:${NC} $COMPONENT"
+fi
+echo ""
+
+# Step 1: Type check package
+echo -e "${YELLOW}⏳ Type checking $PACKAGE...${NC}"
+if pnpm -F "$PACKAGE" typecheck 2>&1 | tee /tmp/typecheck.log; then
+  echo -e "${GREEN}✅ Type checking passed${NC}"
+else
+  echo -e "${RED}❌ Type checking failed${NC}"
+  cat /tmp/typecheck.log
+  exit 1
+fi
+echo ""
+
+# Step 2: Lint changed files (if any)
+if [[ -n "$CHANGED_FILES" ]]; then
+  TS_FILES=$(echo "$CHANGED_FILES" | grep -E '\.ts$' || echo "")
+  if [[ -n "$TS_FILES" ]]; then
+    echo -e "${YELLOW}⏳ Linting changed files...${NC}"
+    if echo "$TS_FILES" | xargs pnpm biome check 2>&1; then
+      echo -e "${GREEN}✅ Linting passed${NC}"
+    else
+      echo -e "${RED}❌ Linting failed${NC}"
+      echo ""
+      echo "Fix with: pnpm biome check --write <files>"
+      exit 1
+    fi
+    echo ""
+  fi
+fi
+
+# Step 3: Run relevant tests
+if [[ -n "$COMPONENT" && "$COMPONENT" != "core" && "$COMPONENT" != "testing" ]]; then
+  echo -e "${YELLOW}⏳ Running $COMPONENT tests...${NC}"
+  if pnpm test -- "$COMPONENT" 2>&1 | tee /tmp/test.log; then
+    TEST_COUNT=$(grep -o '[0-9]* passed' /tmp/test.log | head -1 || echo "tests passed")
+    echo -e "${GREEN}✅ Tests passed ($TEST_COUNT)${NC}"
+  else
+    echo -e "${RED}❌ Tests failed${NC}"
+    cat /tmp/test.log
+    exit 1
+  fi
+else
+  echo -e "${YELLOW}⏳ Running package tests...${NC}"
+  if pnpm -F "$PACKAGE" test 2>&1 | tee /tmp/test.log; then
+    TEST_COUNT=$(grep -o '[0-9]* passed' /tmp/test.log | head -1 || echo "tests passed")
+    echo -e "${GREEN}✅ Tests passed ($TEST_COUNT)${NC}"
+  else
+    echo -e "${RED}❌ Tests failed${NC}"
+    cat /tmp/test.log
+    exit 1
+  fi
+fi
+
+echo ""
+echo "━━━━━━━━━━━━━━━━━━━━━━"
+echo -e "${GREEN}✨ Quick verify complete!${NC}"

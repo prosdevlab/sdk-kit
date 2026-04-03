@@ -1,0 +1,21 @@
+{
+  "name": "minimal-sdk-example",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Minimal example SDK built with @prosdevlab/sdk-kit",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@prosdevlab/sdk-kit": "workspace:*",
+    "@prosdevlab/sdk-kit-plugins": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.2"
+  }
+}

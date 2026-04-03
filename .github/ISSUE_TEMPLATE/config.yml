@@ -1,0 +1,9 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question or Discussion
+    url: https://github.com/prosdevlab/sdk-kit/discussions
+    about: Ask questions or start a discussion about SDK Kit
+  - name: Documentation
+    url: https://github.com/prosdevlab/sdk-kit/tree/main/docs
+    about: Check our documentation for answers
+

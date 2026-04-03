@@ -1,0 +1,56 @@
+{
+  "name": "@prosdevlab/sdk-kit",
+  "version": "0.1.0",
+  "description": "A lightweight, extensible TypeScript framework for building JavaScript SDKs with a powerful plugin architecture",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/prosdevlab/sdk-kit.git"
+  },
+  "author": "prosdevlab",
+  "license": "MIT",
+  "scripts": {
+    "build": "turbo build",
+    "dev": "turbo dev",
+    "lint": "turbo lint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run packages/",
+    "test:integration": "vitest run tests/integration/",
+    "test:e2e": "vitest run --config vitest.config.e2e.ts",
+    "test:e2e:ui": "vitest --config vitest.config.e2e.ts --browser.headless=false",
+    "test:coverage": "vitest run --coverage",
+    "clean": "turbo clean && rm -rf node_modules",
+    "format": "turbo format",
+    "typecheck": "turbo typecheck",
+    "prepare": "husky",
+    "lint-staged": "biome check --write --no-errors-on-unmatched",
+    "changeset": "changeset",
+    "version": "changeset version",
+    "release": "pnpm build && changeset publish"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.4.10",
+    "@changesets/cli": "^2.30.0",
+    "@commitlint/cli": "^20.5.0",
+    "@commitlint/config-conventional": "^20.5.0",
+    "@tsconfig/node-lts": "^24.0.0",
+    "@vitest/browser": "^4.1.2",
+    "@vitest/browser-playwright": "^4.1.2",
+    "@vitest/coverage-v8": "^4.1.2",
+    "husky": "^9.1.7",
+    "jsdom": "^29.0.1",
+    "playwright": "^1.59.1",
+    "turbo": "^2.9.3",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.3",
+    "vitest": "^4.1.2"
+  },
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=22"
+  }
+}
